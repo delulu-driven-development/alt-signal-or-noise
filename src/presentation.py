@@ -53,7 +53,7 @@ def slide(pdf, pngs, n, title, subtitle, draw):
 
 
 def bullets(fig, items, x=0.04, y=0.79, width=0.42, size=13.5, gap=0.018):
-    chars = int(width * 200 * 13.5 / size)
+    chars = int(width * W * 72 / (size * 0.56))  # average glyph width ≈ 0.56 em
     for item in items:
         lines = textwrap.wrap(item, chars)
         for k, line in enumerate(lines):
@@ -207,8 +207,9 @@ def build(pngs=None):
                 "fwd / rev": [f"{pct(a, 0)} / {pct(b, 0)}" for a, b in zip(t.forward_median, t.reverse_median)],
                 "category": t.region_category.str.replace("_", " "),
             })
-            table(fig, df, [0.04, 0.1, 0.92, 0.7], size=11,
-                  col_widths=[0.04, 0.08, 0.06, 0.15, 0.08, 0.1, 0.06, 0.12, 0.2])
+            t = table(fig, df, [0.04, 0.12, 0.92, 0.68], size=13,
+                      col_widths=[0.04, 0.09, 0.06, 0.16, 0.08, 0.1, 0.06, 0.12, 0.2])
+            t.scale(1, 1.25)
             fig.text(0.04, 0.09, "Categories over all primary loci: " + ", ".join(
                 f"{k.replace('_', ' ')} {v}" for k, v in cats.items()), fontsize=11, color=INK2)
 
@@ -241,18 +242,19 @@ def build(pngs=None):
             df = pd.DataFrame({
                 "gene": e.gene, "change": e.change, "sample": e.sample_label,
                 "exact": e.exact_vaf.map(pct), "aligned": e.alignment_vaf.map(pct),
-                "Q20": [f"{pct(v, 0)} of {int(dp)}" if pd.notna(dp) and dp > 0 else "no Q20 reads"
+                "Q20": [f"{pct(v, 0)} of {int(dp)}" if pd.notna(dp) and dp > 0 else "none"
                         for v, dp in zip(e.q20_vaf, e.q20_depth)],
-                "class": e.final_class, "confidence": e.confidence,
+                "class": e.final_class, "conf.": e.confidence,
                 "main limitation": e.main_limitation.str.split(";").str[0],
             })
-            table(fig, df, [0.04, 0.4, 0.92, 0.42], size=10,
-                  col_widths=[0.07, 0.07, 0.08, 0.07, 0.07, 0.09, 0.08, 0.08, 0.39])
+            table(fig, df, [0.03, 0.4, 0.94, 0.42], size=10,
+                  col_widths=[0.06, 0.06, 0.07, 0.06, 0.06, 0.08, 0.07, 0.07, 0.47])
             fit = nulls.loc["Fitted"] if "Fitted" in nulls.index else None
             calib = nulls.loc["Calibrated"] if "Calibrated" in nulls.index else None
             items = [
-                f"Null simulation: plug-in background gave BH hits in {int(fit.hits)}/{int(fit.blocks)} null blocks; "
-                f"the calibrated predictive dispersion gives {int(calib.hits)}/{int(calib.blocks)}."
+                f"Null simulation (three scenarios): plug-in background gave BH hits in {int(fit.hits)}/{int(fit.blocks)} "
+                f"null blocks; calibrated predictive dispersion {int(calib.hits)}/{int(calib.blocks)} "
+                f"(known parameters {int(nulls.loc['Known'].hits)}/{int(nulls.loc['Known'].blocks)})."
                 if fit is not None and calib is not None else "Null simulation unavailable.",
                 f"Synthetic benchmark: {pct(fn.loc[0.05, 'review_retention'], 0)} of 5% and "
                 f"{pct(fn.loc[0.10, 'review_retention'], 0)} of 10% VAF signals retained; 1–2% VAF signals are "

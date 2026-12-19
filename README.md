@@ -8,6 +8,42 @@ run length in the reads differs from hg19, rank the least stable regions, and cl
 change as **noise**, **germline**, **somatic** or **unresolved**. A bonus model predicts noisy runs from sequence alone.
 
 <!-- SUMMARY-START -->
+## Summary
+
+- **Panel:** 430 homopolymers ≥ 4 bp in 210 amplicons; 421 measurable in ≥ 10 of 67 samples.
+- **Noise grows with run length:** median wrong-length reads 1.6% at 4 bp, 9.9% at 6 bp, 33.4% at 8 bp, 96.0% at 14 bp.
+- **Region reliability:** stable 318, consistently unstable 55, quality sensitive 27, potentially unstable 21, insufficient coverage 9.
+- **Classification of 57,083 observed length changes:** germline 1, noise 56,205, somatic 3, unresolved 874. Unresolved includes every low-coverage observation: low coverage is never called noise.
+- **Calls:** PTEN A6 +1 in blood VP_4251 → **germline** (Moderate; VAF 49.1%); PIK3CA T6 -1 in tumor B340 → **somatic** (Moderate; VAF 13.1%); MET T4 +1 in tumor B340 → **somatic** (Low; VAF 12.0%); PIK3CA C5 -1 in tumor B340 → **somatic** (Moderate; VAF 8.6%). Origin is predicted: the cohort has no matched normals.
+- **Calibrated statistics (three null scenarios):** blocks with false BH hits 67/420 with the plug-in background → 10/420 with the calibrated one (known parameters: 4/420).
+- **Detection limit (synthetic):** 25% of 5% and 52% of 10% VAF signals retained; false calls 0.26%.
+- **ML (bonus):** strand ρ 0.66 (4-mers 0.30), AUROC 0.77 for ≥ 5% noise in 4–5-mers; isotonic calibration cuts ECE 0.0101 → 0.0023.
+
+### Official results
+
+| File | Contents |
+|---|---|
+| [results/submission/hotspots.bed](results/submission/hotspots.bed) | Observed non-reference run lengths in the ALT example format |
+| [results/submission/regions.tsv](results/submission/regions.tsv) | Cohort statistics, rank, bootstrap CI and reliability category per locus |
+| [results/submission/classification.tsv](results/submission/classification.tsv) | Final-class counts and strongest call per allele |
+| [results/submission/candidate_evidence.tsv](results/submission/candidate_evidence.tsv) | Evidence for every non-noise signal |
+| [results/submission/presentation.pdf](results/submission/presentation.pdf) | Eight slides for the defence |
+| [notebooks/](notebooks/) | 01 warm-up · 02 main analysis · 03 machine learning (executed) |
+
+### Top-10 unstable homopolymers
+
+| # | Gene | Run | Locus (hg19, 1-based) | Median | 95% CI | Mean ± SD | CV | Category |
+|---:|---|---|---|---:|---|---|---:|---|
+| 1 | ERBB4 | A14 | chr2:212578380 | 96.0% | 94.7%–96.9% | 94.7% ± 4.1% | 0.04 | consistently unstable |
+| 2 | NPM1 | T13 | chr5:170837514 | 85.4% | 82.9%–88.1% | 84.5% ± 5.8% | 0.07 | consistently unstable |
+| 3 | ATM | T8 | chr11:108204734 | 45.6% | 44.1%–48.0% | 46.3% ± 7.0% | 0.15 | consistently unstable |
+| 4 | ATM | T8 | chr11:108204718 | 39.5% | 37.5%–40.4% | 39.3% ± 5.0% | 0.13 | consistently unstable |
+| 5 | PDGFRA | G4 | chr4:55144124 | 37.9% | 36.4%–40.6% | 35.3% ± 8.3% | 0.24 | consistently unstable |
+| 6 | ATM | T8 | chr11:108225629 | 33.4% | 31.7%–35.3% | 34.7% ± 6.3% | 0.18 | consistently unstable |
+| 7 | SMAD4 | T7 | chr18:48575747 | 27.2% | 26.1%–28.7% | 27.7% ± 3.9% | 0.14 | consistently unstable |
+| 8 | PTEN | T8 | chr10:89711856 | 26.2% | 25.3%–26.5% | 26.8% ± 4.1% | 0.15 | consistently unstable |
+| 9 | PTEN | T8 | chr10:89711834 | 25.3% | 24.2%–25.8% | 28.4% ± 8.6% | 0.30 | consistently unstable |
+| 10 | SMARCB1 | A7 | chr22:24134057 | 24.4% | 21.7%–26.8% | 25.3% ± 7.6% | 0.30 | consistently unstable |
 <!-- SUMMARY-END -->
 
 ## Quick start

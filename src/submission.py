@@ -101,7 +101,7 @@ def summary_block():
         + ", ".join(f"{k} {int(v):,}" for k, v in cls.items())
         + ". Unresolved includes every low-coverage observation: low coverage is never called noise.",
         f"- **Calls:** {call_text}. Origin is predicted: the cohort has no matched normals.",
-        f"- **Calibrated statistics:** null blocks with false BH hits "
+        f"- **Calibrated statistics (three null scenarios):** blocks with false BH hits "
         f"{int(nulls.loc['Fitted', 'blocks_with_hits'])}/{int(nulls.loc['Fitted', 'blocks'])} with the plug-in "
         f"background → {int(nulls.loc['Calibrated', 'blocks_with_hits'])}/{int(nulls.loc['Calibrated', 'blocks'])} "
         f"with the calibrated one (known parameters: {int(nulls.loc['Known', 'blocks_with_hits'])}/{int(nulls.loc['Known', 'blocks'])}).",
