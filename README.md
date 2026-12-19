@@ -48,7 +48,7 @@ change as **noise**, **germline**, **somatic** or **unresolved**. A bonus model 
 | [results/submission/hotspots.bed](results/submission/hotspots.bed) | Observed non-reference run lengths in the ALT example format |
 | [results/submission/regions.tsv](results/submission/regions.tsv) | Cohort statistics, rank, bootstrap CI and reliability category per locus |
 | [results/submission/classification.tsv](results/submission/classification.tsv) | Final-class counts and strongest call per allele |
-| [results/submission/candidate_evidence.tsv](results/submission/candidate_evidence.tsv) | Evidence for every non-noise signal |
+| [results/submission/candidate_evidence.tsv](results/submission/candidate_evidence.tsv) | Evidence for selected candidates |
 | [results/submission/presentation.pdf](results/submission/presentation.pdf) | Slides for the defence |
 | [notebooks/](notebooks/) | 01 warm-up · 02 main analysis · 03 machine learning (executed) |
 
@@ -334,7 +334,7 @@ correction over the whole family (skipped eligible tests count as p = 1). See
 exact-flank vs alignment VAF differing > 2×, a sample QC warning or an ambiguous hg19 locus. Unpaired somatic
 calls are at most Moderate. `evidence_flags` lists every reason. Low coverage is never called noise.
 
-[candidate_evidence.tsv](results/main_summary/candidate_evidence.tsv) lists every non-noise signal with the
+[candidate_evidence.tsv](results/main_summary/candidate_evidence.tsv) lists selected candidates with the
 exact-flank VAF, the alignment VAF, Q20 support, background, q-value, class, confidence and main limitation,
 including signals seen by one method only.
 

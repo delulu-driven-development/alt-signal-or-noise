@@ -5,12 +5,12 @@
   hotspots.bed             one row per observed non-reference run length (ALT example format)
   regions.tsv              448 loci: cohort statistics, rank, bootstrap CI, region category
   classification.tsv       per allele: final-class counts and the strongest call
-  candidate_evidence.tsv   every non-noise signal with exact-flank, alignment and Q20 evidence
+  candidate_evidence.tsv   selected candidates with exact-flank, alignment and Q20 evidence
   final_classes.tsv        observation counts by tissue, final class and confidence
   presentation.pdf         slides built from these tables
   README.md                what each file contains
 
-Only aggregate data: the build fails if a file contains FASTQ sample identifiers.
+Aggregate tables and abbreviated candidate labels only. The build fails if a file contains FASTQ sample identifiers.
 Also refreshes the summary block of README.md (between SUMMARY-START / SUMMARY-END markers),
 so the numbers in the README always come from the same tables.
 """
@@ -46,6 +46,7 @@ def readme(regions, classes):
     evidence = pd.read_table(SUMMARY / "candidate_evidence.tsv")
     tumor = evidence[evidence.final_class == "somatic"]
     linked = tumor.evidence_flags.str.contains("linked_signal_same_amplicon", na=False).sum()
+    variants = pd.read_table(SUMMARY / "allele_classes.tsv")
     origin_note = ("Усі соматичні сигнали походять з одного зразка. "
                    if tumor.sample_label.nunique() == 1 else "")
     if linked:
@@ -79,6 +80,19 @@ def readme(regions, classes):
         f"4–5 нуклеотидів за порогом шуму 5 % з AUROC {cv.auroc_unstable_4_5:.2f}. "
         "Це оцінка здатності моделі ранжувати ділянки за ризиком помилки.",
         "",
+        "## Як зіставити результати",
+        "",
+        f"У [BED](hotspots.bed) кожен із {len(variants)} варіантів має окремий рядок. "
+        "Зіставте четверту колонку з `allele_id` у [класифікації](classification.tsv). "
+        "За полями `chrom`, `start`, `end` знайдіть ділянку в [рейтингу](regions.tsv). "
+        "Додатне значення `delta` означає вставку, від’ємне означає делецію. "
+        "Один варіант може мати різну класифікацію в різних зразках. "
+        "Стовпці `final_*` містять кількість спостережень кожного класу, а `top_call` показує найсильніший сигнал.",
+        "",
+        f"[Таблиця доказів](candidate_evidence.tsv) містить {len(evidence)} відібраних сигналів. "
+        "Статус `unresolved` означає, що даних недостатньо або перевірки суперечать одна одній. "
+        "Низьке покриття саме по собі не є доказом шуму.",
+        "",
         "## Файли для перевірки",
         "",
         "Координати в BED і таблиці ділянок наведено для hg19. Відлік починається з нуля, права межа не входить до інтервалу. "
@@ -90,7 +104,7 @@ def readme(regions, classes):
         "| hotspots.bed | One row per observed non-reference run length, `REF=…;OBS=…;ANCHOR=…` as in the ALT example. Join column 4 to `allele_id`. |",
         "| regions.tsv | Per locus: median / mean / SD / CV / MAD / IQR / P90 of the wrong-length read share, tissue and strand medians, rank, bootstrap 95% CI, `region_category`. |",
         "| classification.tsv | Per allele: counts of `final_noise`, `final_germline`, `final_somatic`, `final_unresolved` and the strongest call with its confidence. |",
-        "| candidate_evidence.tsv | Every non-noise signal: exact-flank VAF, alignment VAF, Q20 support, background, q-value, final class, confidence and main limitation. |",
+        "| candidate_evidence.tsv | Selected candidates with exact-flank VAF, alignment VAF, Q20 support, background, q-value, final class, confidence and main limitation. |",
         "| final_classes.tsv | Observation counts by tissue × final class × confidence. |",
         "| presentation.pdf | Slides for the defence. |",
         "",
@@ -160,7 +174,7 @@ def summary_block():
         "| [results/submission/hotspots.bed](results/submission/hotspots.bed) | Observed non-reference run lengths in the ALT example format |",
         "| [results/submission/regions.tsv](results/submission/regions.tsv) | Cohort statistics, rank, bootstrap CI and reliability category per locus |",
         "| [results/submission/classification.tsv](results/submission/classification.tsv) | Final-class counts and strongest call per allele |",
-        "| [results/submission/candidate_evidence.tsv](results/submission/candidate_evidence.tsv) | Evidence for every non-noise signal |",
+        "| [results/submission/candidate_evidence.tsv](results/submission/candidate_evidence.tsv) | Evidence for selected candidates |",
         "| [results/submission/presentation.pdf](results/submission/presentation.pdf) | Slides for the defence |",
         "| [notebooks/](notebooks/) | 01 warm-up · 02 main analysis · 03 machine learning (executed) |",
         "",
@@ -189,10 +203,45 @@ def update_readme():
     path.write_text(head + start + "\n" + summary_block() + end + tail)
 
 
+def validate_submission(folder):
+    """Cross-check the ALT bedDetail, region and observation units before delivery."""
+    variants = pd.read_table(folder / "classification.tsv").set_index("allele_id")
+    if not variants.index.is_unique or variants.index.hasnans:
+        raise ValueError("Missing or duplicate allele identifier")
+    regions = pd.read_table(folder / "regions.tsv")
+    keys = ["chrom", "start", "end"]
+    if regions.duplicated(keys).any() or not pd.MultiIndex.from_frame(variants[keys]).isin(
+            pd.MultiIndex.from_frame(regions[keys])).all():
+        raise ValueError("Missing or duplicate region coordinates")
+    totals = pd.read_table(folder / "final_classes.tsv").groupby("final_class").observations.sum()
+    counts = variants[["final_noise", "final_germline", "final_somatic", "final_unresolved"]]
+    if not counts.sum(axis=1).eq(variants.observations).all() or not counts.sum().sort_index().equals(
+            totals.add_prefix("final_").reindex(counts.columns, fill_value=0).sort_index()):
+        raise ValueError("Inconsistent observation counts")
+    expected = {}
+    for allele, row in variants.iterrows():
+        ref = row.base * row.length
+        obs = row.base * (row.length + row.delta)
+        if row.end - row.start != len(ref) or row.length + row.delta < 0 or not row.delta:
+            raise ValueError(f"Invalid length for {allele}")
+        expected[allele] = [row.chrom, str(row.start), str(row.end), allele,
+                            f"REF={ref};OBS={obs};ANCHOR={row.anchor}", row.amplicon_id]
+    with (folder / "hotspots.bed").open() as bed:
+        if "type=bedDetail" not in bed.readline():
+            raise ValueError("Missing bedDetail header")
+        for n, line in enumerate(bed, 2):
+            fields = line.rstrip("\n").split("\t")
+            if len(fields) != 6 or expected.pop(fields[3], None) != fields:
+                raise ValueError(f"BED mismatch at line {n}")
+    if expected:
+        raise ValueError(f"Missing BED alleles: {len(expected)}")
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for name, src in FILES.items():
         copyfile(src, OUT / name)
+    validate_submission(OUT)
     from src.presentation import build
 
     build()

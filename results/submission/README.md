@@ -10,6 +10,12 @@
 
 [Модель для проєктування панелей](../../notebooks/03_ml.ipynb) розрізняє повтори довжиною 4–5 нуклеотидів за порогом шуму 5 % з AUROC 0.77. Це оцінка здатності моделі ранжувати ділянки за ризиком помилки.
 
+## Як зіставити результати
+
+У [BED](hotspots.bed) кожен із 1486 варіантів має окремий рядок. Зіставте четверту колонку з `allele_id` у [класифікації](classification.tsv). За полями `chrom`, `start`, `end` знайдіть ділянку в [рейтингу](regions.tsv). Додатне значення `delta` означає вставку, від’ємне означає делецію. Один варіант може мати різну класифікацію в різних зразках. Стовпці `final_*` містять кількість спостережень кожного класу, а `top_call` показує найсильніший сигнал.
+
+[Таблиця доказів](candidate_evidence.tsv) містить 9 відібраних сигналів. Статус `unresolved` означає, що даних недостатньо або перевірки суперечать одна одній. Низьке покриття саме по собі не є доказом шуму.
+
 ## Файли для перевірки
 
 Координати в BED і таблиці ділянок наведено для hg19. Відлік починається з нуля, права межа не входить до інтервалу. Таблиця доказів містить скорочені позначення зразків.
@@ -19,7 +25,7 @@
 | hotspots.bed | One row per observed non-reference run length, `REF=…;OBS=…;ANCHOR=…` as in the ALT example. Join column 4 to `allele_id`. |
 | regions.tsv | Per locus: median / mean / SD / CV / MAD / IQR / P90 of the wrong-length read share, tissue and strand medians, rank, bootstrap 95% CI, `region_category`. |
 | classification.tsv | Per allele: counts of `final_noise`, `final_germline`, `final_somatic`, `final_unresolved` and the strongest call with its confidence. |
-| candidate_evidence.tsv | Every non-noise signal: exact-flank VAF, alignment VAF, Q20 support, background, q-value, final class, confidence and main limitation. |
+| candidate_evidence.tsv | Selected candidates with exact-flank VAF, alignment VAF, Q20 support, background, q-value, final class, confidence and main limitation. |
 | final_classes.tsv | Observation counts by tissue × final class × confidence. |
 | presentation.pdf | Slides for the defence. |
 

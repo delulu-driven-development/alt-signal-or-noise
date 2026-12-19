@@ -268,7 +268,7 @@ def build(pngs=None):
             bullets(fig, items, y=0.35, width=0.9, size=12.5, gap=0.012)
 
         slide(pdf, pngs, 6, "Biological evidence and limitations",
-              "Every non-noise signal with exact-flank, alignment and Q20 evidence", s6)
+              "Selected candidates with exact-flank, alignment and Q20 evidence", s6)
 
         # 7 ---------------------------------------------------------------------------------------
         def s7(fig):
