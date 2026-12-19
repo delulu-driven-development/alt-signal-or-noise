@@ -90,14 +90,15 @@ def count(path):
 
 def main():
     out.mkdir(exist_ok=True, parents=True)
+    if (
+        not files
+        or len({f.stem for f in files}) != len(files)
+        or {f.parent.name for f in files} != {"blood", "tumor"}
+    ):
+        raise ValueError("Expected distinct blood and tumor FASTQ names")
     with ProcessPoolExecutor(5) as pool:
         samples = list(pool.map(count, files))
-    raw = [
-        [p.name, n, [[*k, v] for k, v in c.items()]]
-        for p, (n, c) in zip(files, samples)
-    ]
-
-    analyze(raw)
+    report(sites, files, samples, out)
 
 
 def align_review(review):
@@ -154,14 +155,6 @@ def align_review(review):
 
 
 COMPLEMENT = str.maketrans("ACGT", "TGCA")
-
-
-def analyze(raw):
-    assert [p.name for p in files] == [x[0] for x in raw]
-    samples = [
-        (n, Counter({(i, d, l): v for i, d, l, v in rows})) for _, n, rows in raw
-    ]
-    report(sites, files, samples, out)
 
 
 def reference_table():
@@ -249,6 +242,27 @@ def validate(var, df, samples, keys):
     var["rsid"], var["population_af"] = zip(
         *(matches.get(k, ("", np.nan)) for k in zip(var.chrom, var.start, var.delta))
     )
+    # Exact allele match only. Never transfer clinical labels across a multiallelic rsID.
+    snapshot = pd.read_table(root / "results/main_summary/population_snapshot.tsv")
+    parsed = snapshot.hp_id.str.extract(r"_(chr[^_]+)_(\d+)_")
+    catalog = {(r.chromosome, r.start): r for r in sites.itertuples()}
+    annotations = {}
+    for i, row in snapshot.iterrows():
+        chrom, start = parsed.iloc[i]
+        locus = catalog.get((chrom, int(start)))
+        if (
+            locus is None
+            or row.ref_allele != locus.sequence
+            or row.alt_allele != locus.nucleotide * (locus.length + row.delta)
+        ):
+            continue
+        annotations[chrom, int(start), row.delta] = (row.rsid, row.gnomad_af)
+    var["snapshot_rsid"], var["gnomad_af"] = zip(
+        *(
+            annotations.get(k, ("", np.nan))
+            for k in zip(var.chrom, var.start, var.delta)
+        )
+    )
     # Include zero-support samples in per-allele cohort denominators.
     callable_df = df[df.depth >= 30]
     denominators = callable_df.groupby(keys).agg(
@@ -264,7 +278,7 @@ def validate(var, df, samples, keys):
         )
     )
     frame = (
-        var[keys + ["delta", "rsid", "population_af"]]
+        var[keys + ["delta", "rsid", "population_af", "snapshot_rsid", "gnomad_af"]]
         .drop_duplicates()
         .join(denominators, on=keys)
         .join(summary, on=keys + ["delta"])
@@ -360,7 +374,12 @@ def classify(var, tests):
             label, reason = "germline_het_candidate", "near half, both directions"
         elif r.tissue != "tumor":
             reason = "blood outlier"
-        elif r.controls < 5 or r.controls_ge20pct or r.population_af >= 0.01:
+        elif (
+            r.controls < 5
+            or r.controls_ge20pct
+            or r.population_af >= 0.01
+            or r.gnomad_af >= 0.01
+        ):
             reason = "control or population flag"
         elif r.vaf >= 0.30 or r.vaf - r.bg_rate < 0.03:
             reason = "ambiguous effect size"
@@ -378,7 +397,7 @@ def report(sites, files, samples, out):
     tests = 0
     rows = []
     variants = []
-    beds = set()
+
     for i, r in sites.iterrows():
         ref = r.length
         loc = (r.chromosome, r.start, r.end, r.gene, r.nucleotide, ref)
@@ -446,16 +465,6 @@ def report(sites, files, samples, out):
                         *stats,
                         fd,
                         rd,
-                    )
-                )
-                beds.add(
-                    (
-                        r.chromosome,
-                        r.start,
-                        r.end,
-                        f"HP{r['rank']}_{l}",
-                        f"REF={r.sequence};OBS={r.nucleotide * l};ANCHOR={anchors[i]}",
-                        r.amplicon_id,
                     )
                 )
     keys = ["chrom", "start", "end", "gene", "base", "length"]
@@ -541,10 +550,43 @@ def report(sites, files, samples, out):
     qc = qc.sort_values("outlier_rate", ascending=False)
     var = var.join(qc.set_index("sample").qc_flag, on="sample")
 
+    # The same stable allele ID links the BED, classification and review.
+    by_locus = (
+        sites.rename(columns={"chromosome": "chrom"})
+        .assign(anchor=anchors)
+        .set_index(["chrom", "start"])
+    )
+    for frame in [alleles, var]:
+        frame["allele_id"] = [
+            f"HP{by_locus.at[(c, a), 'rank']}_{length + delta}"
+            for c, a, length, delta in zip(
+                frame.chrom, frame.start, frame.length, frame.delta
+            )
+        ]
+    assert alleles.allele_id.is_unique
+    counts = var.groupby(["allele_id", "classification"]).size().unstack(fill_value=0)
+    alleles = alleles.join(counts, on="allele_id", validate="1:1")
+    alleles["observations"] = counts.sum(axis=1).reindex(alleles.allele_id).values
+    assert alleles.observations.sum() == len(var)
+    alleles = alleles.join(
+        by_locus[["amplicon_id", "anchor", "panel_set"]], on=["chrom", "start"]
+    )
+    alleles.to_csv(out / "alleles.tsv", sep="\t", index=False, na_rep="NA")
+    original.to_csv(out / "samples.tsv", sep="\t", index=False)
     with open(out / "hotspots.bed", "w") as f:
         print('track name="HP" type=bedDetail', file=f)
-        for b in sorted(beds):
-            print(*b, sep="\t", file=f)
+        for r in alleles.itertuples():
+            details = f"REF={r.base * r.length};OBS={r.base * (r.length + r.delta)};ANCHOR={r.anchor}"
+            print(
+                r.chrom,
+                r.start,
+                r.end,
+                r.allele_id,
+                details,
+                r.amplicon_id,
+                sep="\t",
+                file=f,
+            )
     df.loc[df.depth < 30, "nonref_fraction"] = np.nan
     cohort = df.groupby(keys).agg(
         callable_samples=("nonref_fraction", "count"),
@@ -565,6 +607,19 @@ def report(sites, files, samples, out):
         cohort[name + "_median"] = (
             df[df[name + "_depth"] >= 30].groupby(keys)[name + "_nonref"].median()
         )
+    # Robustness of ranking under depth changes and exclusion of flagged samples.
+    for name, keep in [
+        ("depth50", df.depth >= 50),
+        ("without_flags", ~df["sample"].isin(qc.loc[qc.qc_flag, "sample"])),
+    ]:
+        subset = df[keep].groupby(keys).nonref_fraction
+        cohort[name + "_n"] = subset.count().reindex(cohort.index, fill_value=0)
+        cohort[name + "_median"] = subset.median().where(subset.count() >= 10)
+    cohort["amplicon_id"] = (
+        cohort.reset_index()[["chrom", "start"]]
+        .join(by_locus.amplicon_id, on=["chrom", "start"])
+        .amplicon_id.values
+    )
     regions = cohort.sort_values("rank").reset_index().join(meta, on=["chrom", "start"])
     for direction in ("forward", "reverse"):
         depth_col = direction + "_depth"
@@ -587,6 +642,47 @@ def report(sites, files, samples, out):
         | (regions.forward_share < 0.10)
         | (regions.forward_share > 0.90)
     )
+    panel = pd.read_table(
+        root / "data/OncoPanel_Hotspot_210_Designed.bed",
+        skiprows=1,
+        header=None,
+        usecols=[0, 1, 2, 3],
+        names=["chrom", "start", "end", "amplicon_id"],
+    )
+    rows = []
+    for a in panel.itertuples():
+        selected = regions[
+            (regions.chrom == a.chrom)
+            & (regions.start < a.end)
+            & (regions.end > a.start)
+        ]
+        scores = selected.loc[selected["rank"].notna(), "median_nonref"]
+        rows.append(
+            (
+                a.amplicon_id,
+                a.chrom,
+                a.start,
+                a.end,
+                len(selected),
+                len(scores),
+                scores.median(),
+                scores.max(),
+            )
+        )
+    amps = pd.DataFrame(
+        rows,
+        columns=[
+            "amplicon_id",
+            "chrom",
+            "start",
+            "end",
+            "overlaps",
+            "ranked",
+            "median_instability",
+            "worst_locus",
+        ],
+    ).sort_values("worst_locus", ascending=False)
+    amps.to_csv(out / "amplicons.tsv", sep="\t", index=False, na_rep="NA")
     review = var[var.classification.str.endswith("_candidate")]
     print(var.classification.value_counts(), qc.head(3), flush=True)
     for name, frame in [("regions", regions), ("variants", var), ("qc", qc)]:
@@ -596,6 +692,19 @@ def report(sites, files, samples, out):
         [review.q20_depth < 30, review.q20_vaf == 0],
         ["insufficient Q20 depth", "no Q20 support"],
         default="Q20 support",
+    )
+    review["interpretation"] = np.select(
+        [
+            review.quality_check.eq("no Q20 support"),
+            review.qc_flag,
+            review.classification.eq("germline_het_candidate"),
+        ],
+        [
+            "quality-sensitive, verify independently",
+            "sample QC warning, verify independently",
+            "heterozygous pattern, unconfirmed",
+        ],
+        default="unconfirmed tumor candidate",
     )
     review.to_csv(out / "review.tsv", sep="\t", index=False)
     best = regions.iloc[0]
@@ -725,6 +834,26 @@ def report(sites, files, samples, out):
         + " @ "
         + regions.start.astype(str)
     )
+    notes.extend(
+        [
+            (
+                "Amplicons",
+                "All designed intervals. Worst locus is the largest ranked median among overlapping runs. Overlapping amplicons can share a locus.",
+            ),
+            (
+                "Sensitivity",
+                "depth50 raises the ranking depth to 50. without_flags excludes QC-flagged samples. Each median still requires at least ten eligible samples.",
+            ),
+            (
+                "Allele matching",
+                "UCSC population_af and the Dmytro snapshot gnomad_af are separate sources. Missing AF is unknown. rsIDs do not transfer clinical interpretations.",
+            ),
+            (
+                "Classification",
+                "Counts per allele include every observed sample call. Low depth and unresolved signals are explicitly withheld. Review is a shortlist for follow-up only.",
+            ),
+        ]
+    )
     import xlsxwriter
 
     with xlsxwriter.Workbook(out / "Main.xlsx", {"constant_memory": True}) as book:
@@ -739,6 +868,7 @@ def report(sites, files, samples, out):
                 pd.DataFrame(notes, columns=["ALT panel", "Homopolymer analysis"]),
             ),
             ("Regions", regions),
+            ("Amplicons", amps),
             ("Review", review),
             ("SampleQC", qc),
             ("Alleles", alleles),
@@ -865,6 +995,17 @@ def compare():
     v = pd.read_csv(out / "variants.tsv", sep="\t", low_memory=False)
     v["change"] = v.delta.map(lambda d: ("del" if d < 0 else "ins") + str(abs(d)))
     variants = candidates(v.rename(columns={"classification": "class"}), "local")
+
+    def matrix(x):
+        tumor = x.loc[(x.tissue == "tumor") & (x.depth >= 30)].copy()
+        tumor["sample"] = tumor["sample"].str.replace(
+            r"^IonXpress_\d+-", "", regex=True
+        )
+        return tumor.pivot(
+            index="sample", columns=region_keys, values="nonref_fraction"
+        ).sort_index()
+
+    matrices = {"local": matrix(pd.read_table(out / "samples.tsv"))}
     for name, commit, folder in [
         ("team", "d850eb84be305389d8b1395b5c714556de220017", "tables"),
         ("dmytro", "2f6ff0097cd95b65b2b988707198292414240229", "main"),
@@ -877,6 +1018,11 @@ def compare():
             return pd.read_csv(BytesIO(raw), sep="\t", low_memory=False)
 
         a = read("cohort_ranking")
+        metrics = read("hp_metrics").merge(
+            a[["hp_id", *region_keys]], on="hp_id", validate="m:1"
+        )
+        metrics["nonref_fraction"] = 1 - metrics.n_0 / metrics.depth.replace(0, np.nan)
+        matrices[name] = matrix(metrics.rename(columns={"group": "tissue"}))
         cols = ["rank", "median_indel_frac", "n_samples"]
         regions = regions.join(
             a.set_index(region_keys)[cols].add_prefix(name + "_"), validate="1:1"
@@ -887,6 +1033,45 @@ def compare():
             .merge(a[["hp_id", "chrom", "start"]], on="hp_id", validate="m:1")
         )
         variants = variants.join(candidates(x, name), how="outer")
+    # Choose the sample by the pre-existing local outlier metric, not by cross-method agreement.
+    qc = pd.read_table(out / "qc.tsv")
+    sample = (
+        qc[qc.tissue == "tumor"]
+        .nlargest(1, "outlier_rate")["sample"]
+        .iloc[0]
+        .split("-", 1)[-1]
+    )
+    shared = matrices["local"].dropna(axis=1).columns
+    for mat in matrices.values():
+        if not mat.index.equals(matrices["local"].index):
+            raise ValueError("Tumor sample sets differ")
+        shared = shared.intersection(mat.dropna(axis=1).columns)
+    if not len(shared):
+        raise ValueError("No common tumor loci")
+    summary = []
+    for name, mat in matrices.items():
+        means = mat[shared].mean(axis=1)
+        summary.append(
+            (
+                name,
+                len(shared),
+                len(means),
+                means[sample],
+                means.median(),
+                means.rank(ascending=False, method="min")[sample],
+            )
+        )
+    pd.DataFrame(
+        summary,
+        columns=[
+            "method",
+            "common_loci",
+            "tumors",
+            "flagged_mean",
+            "median_of_means",
+            "rank",
+        ],
+    ).to_csv(target / "burden_check.tsv", sep="\t", index=False)
     regions.to_csv(target / "regions.tsv", sep="\t")
     selected = (
         variants.filter(regex="_class$")
@@ -895,7 +1080,16 @@ def compare():
         )
         .any(axis=1)
     )
-    variants[selected].to_csv(target / "candidates.tsv", sep="\t")
+    selected_calls = variants[selected].copy()
+    classes = selected_calls.filter(regex="_class$").replace(
+        {"somatic_candidate": "somatic", "germline_het_candidate": "germline_het"}
+    )
+    selected_calls["somatic_votes"] = classes.eq("somatic").sum(axis=1)
+    selected_calls["heterozygous_votes"] = classes.eq("germline_het").sum(axis=1)
+    selected_calls.to_csv(target / "candidates.tsv", sep="\t")
+    selected_calls.groupby(["somatic_votes", "heterozygous_votes"]).size().reset_index(
+        name="observations"
+    ).to_csv(target / "agreement.tsv", sep="\t", index=False)
     common = regions[["rank", "team_rank", "dmytro_rank"]].dropna()
     print(len(common), common.corr(method="spearman"))
 

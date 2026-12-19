@@ -146,14 +146,75 @@ clinical significance.
 
 ## Main problem
 
-Install requirements.txt and run `python src/main.py` after warm-up.
-Keep results/main private. The first run downloads the public UCSC hg19
-snp151Common table (~784 MB compressed) and caches panel bins in common.tsv.
-No sample data leave the computer.
+### Results for ALT
 
-Main.xlsx contains Summary, Regions, Review, SampleQC, Alleles, Variants and Samples.
-hotspots.bed follows the example bedDetail layout with local identifiers.
-Join by hg19 BED coordinates and length change. The 430 primary runs and 18 short boundary overlaps are labeled separately in panel_set.
+| Deliverable | Contents |
+|---|---|
+| [Executed notebook](notebooks/main.ipynb) | Ukrainian interpretation, methods, figures and sensitivity checks |
+| [Regions](results/main_summary/regions.tsv) | 448 hg19 intervals, coverage, rank, tissue and direction statistics |
+| [Hotspots BED](results/main_summary/hotspots.bed) | Six-column bedDetail with one row per observed nonreference length |
+| [Alleles and classification](results/main_summary/alleles.tsv) | Observed changes, pooled VAF, population annotations and counts by class |
+| [Amplicons](results/main_summary/amplicons.tsv) | All 210 intervals sorted by their most unstable ranked overlap |
+| [Method agreement](results/main_summary/agreement.tsv) | Number of methods flagging each candidate, aggregated across samples |
+
+**Interpretation.** Of 448 runs, 435 had at least 30 spanning reads in ten or
+more samples. ERBB4 A14 and NPM1 T13 led the ranking at 96.0% and 85.4%
+median nonreference reads, respectively. NPM1 had only seven eligible samples
+at depth 50, so its rank depends on the coverage threshold. Excluding all
+seven flagged samples preserved the ranking closely (Spearman 0.998 across
+435 loci). A nonreference fraction includes technical and biological effects.
+
+All three analyses flagged one blood PTEN insertion compatible with
+heterozygosity and three tumor candidates (two PIK3CA deletions and one
+MET insertion). The tumor calls cluster in one sample with 32 outliers,
+26 of which have directional imbalance. On the same 391 loci in 38 tumors,
+this sample ranked first by mean nonreference fraction in all three methods,
+only 0.71–0.78 percentage points above the respective cohort medians.
+MET had zero support in 132 Q20 reads. The other three candidates lacked
+sufficient Q20 coverage. These observations warrant follow-up. No somatic
+origin or mismatch repair status is established by this unpaired analysis.
+
+![Cohort ranking](results/figures/main/03_ranking.png)
+
+### Reproduction
+
+From the project root after the warm-up setup, use the project environment.
+
+```sh
+python -m pip install -r requirements.txt
+python -m unittest discover -s tests
+python src/main.py
+```
+
+The main run needs hg19 and the local FASTQ files. The first run downloads
+the public UCSC hg19 snp151Common table (~784 MB compressed) and caches
+panel bins in common.tsv. No sample data are uploaded by the analysis.
+
+Keep `results/main/` private. Main.xlsx contains Summary, Regions,
+Amplicons, Review, SampleQC, Alleles, Variants and Samples. The private
+samples.tsv covers all 30,016 sample–locus pairs. variants.tsv includes
+57,083 observed alternate lengths with depth, directional counts, VAF,
+background and decision reasons. Missing length calls have zero support
+at positive depth. At depth zero the fraction is undefined.
+
+### Reading the tables
+
+Join BED column 4 to allele_id. Coordinates are zero-based and half-open.
+REF and OBS contain the full reference and observed runs. ANCHOR is the
+preceding reference base. Identifiers are local, without implied COSMIC
+matches. The provided BED example has no cohort columns, so use the
+companion regions.tsv joined by chrom, start and end. The panel_set field
+separates 430 primary runs and 18 short boundary overlaps. Amplicons can
+share overlapping runs. A blank rank indicates inadequate coverage.
+
+Allele class columns count positive sample observations at **all** depths.
+The prevalence and pooled_vaf columns use only samples with depth ≥30
+and include eligible samples with no alternate reads. A region can contain
+multiple distinct changes and a change can receive different calls across
+samples. Noise means background-compatible. Low depth and unresolved
+signals remain separate from biological candidates.
+
+### Methods and limitations
 
 Count each read once per locus in either orientation using exact 9-base
 flanks and a pure repeat between them. Depth is the number of usable
@@ -176,6 +237,13 @@ with the same length change. A missing frequency in this historical common
 variant subset cannot establish rarity or absence. AF and read VAF have
 different denominators.
 
+The [secondary population snapshot](results/main_summary/population_snapshot.tsv)
+contains the variant fields and gnomADe:ALL frequencies from main-task-dmytro
+at 2f6ff00 (results/main/hp_population_variants.tsv). Require exact run,
+alternate string and interval start. Keep the two sources separate. Only
+62 observed changes have a numeric gnomAD frequency and six have a UCSC
+frequency. Never infer clinical impact from a multiallelic rsID.
+
 The cohort depth threshold follows both comparison branches. The model
 combines the expanded catalogue and directional checks of main-task with
 same-tissue beta-binomial background modeling inspired by main-task-dmytro.
@@ -191,7 +259,22 @@ SampleQC measures outliers per eligible site, including direction failures.
 Review records candidate status independently of sample-level and Q20 warnings.
 Inspect both before interpreting any candidate. Q20 selection can preferentially
 exclude indels. The orientation-specific medians use positive directional depth.
-Use regions.tsv, variants.tsv, review.tsv and qc.tsv for machine-readable outputs.
+In the tumor group the IQR is zero, so even a single outlier can trigger
+a sample flag. This is a sensitivity check, not an exclusion criterion.
+A shortlisted call needs VAF ≥3%, at least 20 reads and two alternative
+reads per orientation. A greater than threefold directional VAF ratio with
+Fisher p <0.01 fails QC. The heterozygous window is 30–70% with background
+below 10%. A tumor candidate additionally needs VAF below 30%, excess ≥3
+percentage points, at least five blood controls, no blood VAF ≥20% and
+no matched frequency ≥1% in either population source.
+
+### Optional comparison
+
+If the comparison commits are missing, fetch their branches first.
+
+```sh
+git fetch origin main-task main-task-dmytro
+```
 
 After analysis, run `python src/main.py --compare` with Git objects d850eb8
 and 2f6ff00 available locally. The comparison directory contains regions.tsv
@@ -203,7 +286,7 @@ Rank correlations use the complete-case intersection of all three rankings.
 
 Open [the executed Ukrainian notebook](notebooks/main.ipynb) to explore
 coverage, cohort instability, read lengths, tissue differences, outliers
-and agreement across implementations. The [ten PNGs](results/figures/main)
+and agreement across implementations. The [eleven PNGs](results/figures/main)
 and [aggregate tables](results/main_summary) are included.
 
 ![Cohort ranking](results/figures/main/03_ranking.png)
@@ -213,4 +296,8 @@ from the repository root or notebooks directory. For a headless run use
 `python -m nbconvert --to notebook --execute --inplace notebooks/main.ipynb`.
 The default run reads aggregate tables only. To rebuild them from local
 analysis outputs, run both main commands above and set REFRESH to True
-in the first code cell. Restore False for distribution.
+in the first code cell. Restore False for distribution. The notebook refreshes the aggregate tables
+and BED only. The two external comparisons use their stored results and the
+same original cohort, so agreement is not independent validation. For ±2
+changes the Dmytro method pools lengths beyond two bases into the same bin.
+The four shared calls all have a one-base change.
