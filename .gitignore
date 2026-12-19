@@ -20,3 +20,8 @@ results/validation/*.log
 !/data/*.bed
 !/data/hg19.fasta.fai
 !/data/hg19.fasta.gz
+
+# main task: великі проміжні файли
+results/bam/
+*.bai
+*.mmi
