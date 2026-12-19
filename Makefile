@@ -50,7 +50,6 @@ warmup: $(WARMUP)
 $(WARMUP): src/warmup.py
 	$(PY) src/warmup.py
 
-# --- primary analysis (exact 9-base flanks) ----------------------------------------------------------
 main: $(MAIN)/COMPLETE.sha256
 $(MAIN)/COMPLETE.sha256: $(WARMUP) $(MAIN_SRC)
 	$(PY) src/main.py
