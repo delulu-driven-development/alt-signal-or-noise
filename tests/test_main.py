@@ -7,7 +7,8 @@ from tempfile import TemporaryDirectory
 import numpy as np
 import pandas as pd
 
-from src import annotations, cohort, counting, inputs, screening
+from src.main import annotations, cohort, counting, screening
+from src.shared import inputs
 
 
 class Counting(unittest.TestCase):
@@ -272,7 +273,7 @@ class PipelineChecks(unittest.TestCase):
     def test_failed_export_preserves_previous_report(self):
         from unittest.mock import patch
 
-        from src.report import publish
+        from src.main.report import publish
 
         with TemporaryDirectory() as tmp:
             out = Path(tmp) / "main"
@@ -285,7 +286,7 @@ class PipelineChecks(unittest.TestCase):
                 raise RuntimeError("Excel failed")
 
             with (
-                patch("src.report.report", side_effect=fail),
+                patch("src.main.report.report", side_effect=fail),
                 self.assertRaisesRegex(RuntimeError, "Excel failed"),
             ):
                 publish(None, [], [], [], out)

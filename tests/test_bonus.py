@@ -4,10 +4,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from common import rel, load_catalog, load_config
-from ml_baseline import build_target
-from ml_predict import NoiseModel, risk
-from ml_train import CONFIGS, amplicon_folds, grouped_oof
+from src.ml.baseline import build_target
+from src.ml.predict import NoiseModel, risk
+from src.ml.train import CONFIGS, amplicon_folds, grouped_oof
+from src.shared.common import load_catalog, load_config, rel
 
 ML = rel("results/ml")
 
@@ -33,7 +33,7 @@ def test_groups_and_training_isolation(monkeypatch):
             assert self.amps.isdisjoint(test.amplicon_id)
             return np.zeros(len(test))
 
-    monkeypatch.setattr("ml_train.StrandNoiseModel", Spy)
+    monkeypatch.setattr("src.ml.train.StrandNoiseModel", Spy)
     obs = units[["hp_id"]].assign(group="tumor")
     pred = grouped_oof(units, obs, CONFIGS["compact"], seeds=[0])
     assert len(pred) == len(units)

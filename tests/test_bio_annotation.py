@@ -9,7 +9,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from src.bio_consequence import Transcript, consequence, locate, revcomp, translate  # noqa: E402
+from src.bio.consequence import Transcript, consequence, locate, revcomp, translate  # noqa: E402
 
 UTR5, UTR3 = "CCGCT", "CGCCG"
 # M  A  K  K  L  D  C  *        run AAAAA starts at the first base of codon 3
@@ -212,7 +212,7 @@ def _write_project(tmp, enabled=True):
 
 
 def test_end_to_end_offline(tmp_path):
-    from src.bio_annotation import main
+    from src.bio.annotation import main
     cfg, key1, key2 = _write_project(tmp_path)
     assert main(["--config", str(cfg), "--offline"]) == 0
     t = pd.read_table(tmp_path / "out" / "consequences.tsv")
@@ -228,14 +228,14 @@ def test_end_to_end_offline(tmp_path):
 
 
 def test_disabled_layer_writes_nothing(tmp_path):
-    from src.bio_annotation import main
+    from src.bio.annotation import main
     cfg, *_ = _write_project(tmp_path, enabled=False)
     assert main(["--config", str(cfg)]) == 0
     assert not (tmp_path / "out").exists()
 
 
 def test_vep_coverage_counts_only_matched_changes(tmp_path, monkeypatch):
-    from src.bio_annotation import Ensembl, load_cfg, run
+    from src.bio.annotation import Ensembl, load_cfg, run
 
     path, *_ = _write_project(tmp_path)
     cfg = load_cfg(path)
@@ -252,7 +252,7 @@ def test_vep_coverage_counts_only_matched_changes(tmp_path, monkeypatch):
 
 
 def test_bio_reporting_off_switch(monkeypatch):
-    from src.bio_reporting import bio_summary
+    from src.bio.reporting import bio_summary
 
     monkeypatch.setenv("BIO", "0")
     assert bio_summary() is None

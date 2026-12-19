@@ -1,5 +1,5 @@
-# Параметри main task. Шляхи до вхідних даних — відносно data_dir.
-# data_dir можна перевизначити: `make all DATA=data/raw` або ALT_DATA_DIR=data/raw.
+# Main task parameters. Input paths are relative to data_dir.
+# data_dir can be overridden: `make all DATA=data/raw` or ALT_DATA_DIR=data/raw.
 
 data_dir: data
 
@@ -7,57 +7,57 @@ inputs:
   reference: hg19.fasta
   panel_bed: OncoPanel_Hotspot_210_Designed.bed
   hotspots_bed: hotspot_region_Ion_AmpliSeq_CHPv2_Hotspots.bed
-  fastq_groups: # група -> підпапка з FASTQ
+  fastq_groups: # group -> FASTQ subfolder
     tumor: tumor
     blood: blood
 
-# Каталог гомополімерів із розминки (src/warmup.py).
+# Homopolymer catalogue from the warm-up (src/warmup/catalog.py).
 catalog: results/warmup/homopolymers.tsv
 
 outputs:
   bam_dir: results/bam
-  main_dir: results/alignment   # незалежна перевірка на BAM і дані для ML (приватно)
+  main_dir: results/alignment # independent BAM-based check and ML inputs (private)
 
 align:
   preset: sr # minimap2 short-read preset
   index_threads: 8
-  workers: 12 # паралельних зразків при вирівнюванні та підрахунку
+  workers: 12 # samples processed in parallel during alignment and counting
 
 counting:
   anchor_len:
-    2 # скільки баз з кожного боку гомополімера мають точно збігатися з hg19
-    # (3 bp відкидає забагато ридів через сусідні події: PTEN T8 311 vs 486 ридів)
+    2 # bases on each side of the homopolymer that must match hg19 exactly
+    # (3 bp discards too many reads due to nearby events: PTEN T8 311 vs 486 reads)
   min_mapq: 10
 
 cohort:
   min_depth:
-    30 # мінімум ридів з якорями, щоб зразок ішов у когортну статистику
-    # (NPM1 T13 має ~40 вимірюваних ридів — з 100 він випав би з рейтингу)
+    30 # minimum anchored reads for a sample to enter the cohort statistics
+    # (NPM1 T13 has ~40 measurable reads: with 100 it would drop out of the ranking)
 
 classify:
   min_depth: 100
   min_alt_reads: 5
-  report_min_vaf: 0.01 # рядки з меншою часткою не пишуться в таблицю варіантів
-  alpha: 0.01 # поріг на q-value (BH) для перевищення фону
-  bg_max_vaf: 0.25 # зразки з більшою часткою не беруться в оцінку фону
+  report_min_vaf: 0.01 # rows with a lower fraction are not written to the variant table
+  alpha: 0.01 # q-value (BH) threshold for exceeding the background
+  bg_max_vaf: 0.25 # samples with a higher fraction are excluded from the background estimate
   noisy_position_vaf:
-    0.10 # якщо медіанний VAF позиції в когорті вищий — це шумна позиція:
-    # фон з усієї когорти (без обрізання bg_max_vaf), бо шум сам по собі ~0.2–0.5
-  max_bg_rate: 0.30 # при фоні вищому за це виклики ненадійні -> uncertain
-  bg_mad_k: 5 # і ті, що далі за median + k * MAD
+    0.10 # if the position's median cohort VAF is higher, it is a noisy position:
+    # background from the whole cohort (no bg_max_vaf cutoff), since the noise itself is ~0.2–0.5
+  max_bg_rate: 0.30 # with a background above this, calls are unreliable -> uncertain
+  bg_mad_k: 5 # and those beyond median + k * MAD
   bg_min_samples: 10
   somatic_min_vaf: 0.03
-  common_pop_freq: 0.01 # gnomAD AF, вище якої варіант — поширений поліморфізм, не соматичний
+  common_pop_freq: 0.01 # gnomAD AF above which a variant is a common polymorphism, not somatic
   germline_het: [0.30, 0.70]
   germline_hom_min: 0.85
-  strand_min_depth: 20 # мінімальна глибина на ланцюгу для перевірки strand bias
-  sb_min_ratio: 0.33 # strand bias, якщо VAF одного ланцюга < 1/3 VAF іншого
-  sb_fisher_p: 0.01 # ... і різниця між ланцюгами значуща (Fisher)
-  background_by_group: true # кров і пухлина — різні запуски з різним профілем шуму
-  pairs_file: null # TSV tumor<TAB>blood, якщо ALT підтвердить парність зразків
+  strand_min_depth: 20 # minimum per-strand depth for the strand bias check
+  sb_min_ratio: 0.33 # strand bias if one strand's VAF < 1/3 of the other's
+  sb_fisher_p: 0.01 # ... and the strand difference is significant (Fisher)
+  background_by_group: true # blood and tumor are different runs with different noise profiles
+  pairs_file: null # TSV tumor<TAB>blood, if ALT confirms sample pairing
 
 ml:
-  # Порядок потоків Ion Torrent для симуляції потокової грами. У FASTQ його немає (у BAM з Torrent
-  # Suite це тег FO у @RG) — тут стандартний 32-потоковий порядок Ion S5/Chef; уточнити в ALT.
+  # Ion Torrent flow order for flowgram simulation. FASTQ files do not carry it (in Torrent Suite BAMs
+  # it is the FO tag in @RG); this is the standard 32-flow Ion S5/Chef order, to be confirmed with ALT.
   flow_order: TACGTACGTCTGAGCATCGATCGATGTACAGC
-  min_strand_depth: 20 # мінімум ридів на ланцюгу для спостереження «зразок × ланцюг»
+  min_strand_depth: 20 # minimum reads per strand for a "sample × strand" observation

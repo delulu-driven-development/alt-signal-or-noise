@@ -2,10 +2,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.evidence import attach_normal
-from src.finalize import validate_bed
-from src.inputs import root
-from src.screening import classify
+from src.main.evidence import attach_normal
+from src.main.screening import classify
+from src.shared.inputs import root
+from src.validation.finalize import validate_bed
 
 
 def call(n=500, dp=1000, **kw):

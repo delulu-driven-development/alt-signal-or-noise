@@ -1,6 +1,6 @@
 import pytest
 
-from popfreq import length_change
+from src.alignment.popfreq import length_change
 
 
 @pytest.mark.parametrize(
@@ -10,9 +10,9 @@ from popfreq import length_change
         ("AAAAAA", "AAAAAAAA", "A", 2),
         ("A", "-", "A", -1),
         ("-", "AA", "A", 2),
-        ("CAAAA", "CAAA", "A", -1),  # VCF-стиль з якорною базою
-        ("C", "-", "A", None),  # видалення сусідньої бази, а не гомополімера
-        ("A", "G", "A", None),  # заміна
+        ("CAAAA", "CAAA", "A", -1),  # VCF style with an anchor base
+        ("C", "-", "A", None),  # deletion of a neighbouring base, not the homopolymer
+        ("A", "G", "A", None),  # substitution
         ("AAAA", "AAGA", "A", None),
     ],
 )
