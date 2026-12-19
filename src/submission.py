@@ -7,7 +7,6 @@
   classification.tsv       per allele: final-class counts and the strongest call
   candidate_evidence.tsv   every non-noise signal with exact-flank, alignment and Q20 evidence
   final_classes.tsv        observation counts by tissue, final class and confidence
-  presentation.pdf         eight slides built from these tables
   README.md                what each file contains
 
 Only aggregate data: the build fails if a file contains FASTQ sample identifiers.
@@ -54,7 +53,6 @@ def readme(regions, classes):
         "| classification.tsv | Per allele: counts of `final_noise`, `final_germline`, `final_somatic`, `final_unresolved` and the strongest call with its confidence. |",
         "| candidate_evidence.tsv | Every non-noise signal: exact-flank VAF, alignment VAF, Q20 support, background, q-value, final class, confidence and main limitation. |",
         "| final_classes.tsv | Observation counts by tissue × final class × confidence. |",
-        "| presentation.pdf | Eight slides for the defence. |",
         "",
         "Region categories (primary loci): " + ", ".join(f"{k} {v}" for k, v in cats.items()) + ".",
         "Final classes (observations): " + ", ".join(f"{k} {int(v)}" for k, v in cls.items()) + ".",
@@ -120,7 +118,6 @@ def summary_block():
         "| [results/submission/regions.tsv](results/submission/regions.tsv) | Cohort statistics, rank, bootstrap CI and reliability category per locus |",
         "| [results/submission/classification.tsv](results/submission/classification.tsv) | Final-class counts and strongest call per allele |",
         "| [results/submission/candidate_evidence.tsv](results/submission/candidate_evidence.tsv) | Evidence for every non-noise signal |",
-        "| [results/submission/presentation.pdf](results/submission/presentation.pdf) | Eight slides for the defence |",
         "| [notebooks/](notebooks/) | 01 warm-up · 02 main analysis · 03 machine learning (executed) |",
         "",
         "### Top-10 unstable homopolymers",
@@ -152,9 +149,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for name, src in FILES.items():
         copyfile(src, OUT / name)
-    from src.presentation import build
-
-    build()
+        
     regions = pd.read_table(OUT / "regions.tsv")
     classes = pd.read_table(OUT / "final_classes.tsv")
     (OUT / "README.md").write_text(readme(regions, classes))

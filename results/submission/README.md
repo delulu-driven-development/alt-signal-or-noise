@@ -9,7 +9,6 @@ Aggregate results; coordinates are hg19, BED-style 0-based half-open.
 | classification.tsv | Per allele: counts of `final_noise`, `final_germline`, `final_somatic`, `final_unresolved` and the strongest call with its confidence. |
 | candidate_evidence.tsv | Every non-noise signal: exact-flank VAF, alignment VAF, Q20 support, background, q-value, final class, confidence and main limitation. |
 | final_classes.tsv | Observation counts by tissue × final class × confidence. |
-| presentation.pdf | Eight slides for the defence. |
 
 Region categories (primary loci): stable 318, consistently_unstable 55, quality_sensitive 27, potentially_unstable 21, insufficient_coverage 9.
 Final classes (observations): germline 1, noise 56205, somatic 3, unresolved 874.
