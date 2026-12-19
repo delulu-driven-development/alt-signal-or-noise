@@ -1,4 +1,4 @@
-"""Eight-slide jury presentation built from the result tables (no hand-typed numbers).
+"""Jury presentation built from the result tables (no hand-typed numbers).
 
     python -m src.presentation [--png DIR]
 
@@ -20,6 +20,7 @@ from matplotlib.backends.backend_pdf import PdfPages
 from scipy.stats import spearmanr
 
 from src.inputs import root
+from src.bio_reporting import bio_summary
 
 SUMMARY = root / "results/main_summary"
 ML = root / "results/ml"
@@ -44,7 +45,7 @@ def slide(pdf, pngs, n, title, subtitle, draw):
     fig.text(0.04, 0.93, title, fontsize=24, fontweight="bold", color=INK, va="top")
     fig.text(0.04, 0.865, subtitle, fontsize=13, color=INK2, va="top")
     fig.add_artist(plt.Line2D([0.04, 0.96], [0.835, 0.835], color=RULE, lw=1))
-    fig.text(0.96, 0.03, f"ALT × KSE Omics Hackathon 2026 · {n}/8", fontsize=9, color=MUTED, ha="right")
+    fig.text(0.96, 0.03, f"ALT × KSE Omics Hackathon 2026 · {n}/{pdf.slide_count}", fontsize=9, color=MUTED, ha="right")
     draw(fig)
     pdf.savefig(fig)
     if pngs is not None:
@@ -133,6 +134,8 @@ def build(pngs=None):
     out.mkdir(parents=True, exist_ok=True)
 
     with PdfPages(out / "presentation.pdf") as pdf:
+        bio = bio_summary()
+        pdf.slide_count = 9 if bio else 8
         # 1 ---------------------------------------------------------------------------------------
         def s1(fig):
             top = ranked.iloc[0]
@@ -305,7 +308,12 @@ def build(pngs=None):
             ]
             bullets(fig, items, width=0.9, size=15, gap=0.02)
 
-        slide(pdf, pngs, 8, "Conclusions and recommendations", "What ALT can use now", s8)
+        if bio:
+            slide(pdf, pngs, 8, "Як зміна довжини повтору може вплинути на білок?",
+                  "Прогноз описує можливий наслідок. Він не підтверджує наявність мутації у зразку.",
+                  lambda fig: bullets(fig, bio, width=0.90, size=15, gap=0.025))
+
+        slide(pdf, pngs, pdf.slide_count, "Conclusions and recommendations", "What ALT can use now", s8)
     return out / "presentation.pdf"
 
 

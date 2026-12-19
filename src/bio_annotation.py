@@ -373,7 +373,7 @@ def run(cfg: dict, offline: bool = False) -> dict:
     summary = summarise(loci_df, table, shares, val, vep_df, info, elapsed, reads_total, len(todo))
     summary.to_csv(out / "summary.tsv", sep="\t", index=False)
     try:
-        figure(loci_df, table, ROOT / "results/figures/bio/01_biological_context.png")
+        figure(loci_df, table, out.parent / "figures/bio/01_biological_context.png")
     except Exception as e:          # a missing plotting library must not break the layer
         print(f"figure skipped: {e}", file=sys.stderr)
     return {"summary": summary, "elapsed": elapsed}

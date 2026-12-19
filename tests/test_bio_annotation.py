@@ -249,3 +249,10 @@ def test_vep_coverage_counts_only_matched_changes(tmp_path, monkeypatch):
     assert summary["requested locus x length changes"] == 6
     assert summary["locus x length changes with a transcript comparison"] == 2
     assert summary["locus x length changes without a transcript comparison"] == 4
+
+
+def test_bio_reporting_off_switch(monkeypatch):
+    from src.bio_reporting import bio_summary
+
+    monkeypatch.setenv("BIO", "0")
+    assert bio_summary() is None
