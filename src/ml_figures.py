@@ -56,7 +56,6 @@ MODEL_NAMES = {
     "strand_bases": "Per strand, read-direction bases",
     "+position": "  + position in read",
     "+flows": "  + simulated Ion flows",
-    "+short_runs": "  + 2–3 bp runs in training",
     "binomial": "  per-observation binomial loss",
     "binomial+blood": "  + blood cohort",
 }
@@ -109,9 +108,9 @@ def load_ml() -> dict[str, pd.DataFrame]:
 
 def fig_ml_models(met: pd.DataFrame, final: str) -> plt.Figure:
     panels = [
-        ("spearman_strand_4mer", "Per-strand noise,\nwithin 4-mers (ρ)"),
-        ("spearman_4mer", "Homopolymer noise,\nwithin 4-mers (ρ)"),
-        ("auroc_unstable_4_5", "AUROC: noise ≥ 5%\namong 4–5-mers"),
+        ("spearman_strand_3mer", "Per-strand noise,\nwithin 3-mers (ρ)"),
+        ("spearman_3mer", "Homopolymer noise,\nwithin 3-mers (ρ)"),
+        ("auroc_unstable_3_5", "AUROC: noise ≥ 5%\namong 3–5-mers"),
         ("spearman_blood", "Rank correlation with\nblood run (transfer)"),
     ]
     met = met.set_index("model").loc[[m for m in MODEL_NAMES if m in set(met.model)]]

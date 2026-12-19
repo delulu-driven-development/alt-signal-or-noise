@@ -8,7 +8,7 @@ def summary_notes(files, samples, sites, regions, var, alleles, review, qc):
     notes = [
         (
             "Screen only",
-            "BH q < 0.01 does not guarantee 1% FDR. Local null simulation flagged 21 of 140 blocks. No confirmed somatic mutations.",
+            "BH q < 0.01 does not guarantee 1% FDR. See the current null calibration table for simulated rejection rates. No confirmed somatic mutations.",
         ),
         (
             "Shared reads",
@@ -24,7 +24,7 @@ def summary_notes(files, samples, sites, regions, var, alleles, review, qc):
         ),
         (
             "Coverage",
-            f"{len(files)} samples, {sum(n for n, _ in samples):,} reads, {len(sites)} runs including 18 boundary overlaps. {regions['rank'].count()} regions ranked.",
+            f"{len(files)} samples, {sum(n for n, _ in samples):,} reads, {len(sites)} fully covered runs. {regions['rank'].count()} regions ranked.",
         ),
         (
             "Main finding",

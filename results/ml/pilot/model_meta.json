@@ -1,6 +1,6 @@
 {
-  "intercept": -7.788551138731832,
-  "slope_per_bp": 0.8898732873443038,
+  "intercept": -8.315835389400059,
+  "slope_per_bp": 0.9966586423933482,
   "features": [
     "length",
     "base",

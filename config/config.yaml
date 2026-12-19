@@ -13,7 +13,6 @@ inputs:
 
 # Каталог гомополімерів із розминки (src/warmup.py).
 catalog: results/warmup/homopolymers.tsv
-catalog_additional: results/warmup/homopolymers_additional.tsv
 
 outputs:
   bam_dir: results/bam
@@ -29,7 +28,6 @@ counting:
     2 # скільки баз з кожного боку гомополімера мають точно збігатися з hg19
     # (3 bp відкидає забагато ридів через сусідні події: PTEN T8 311 vs 486 ридів)
   min_mapq: 10
-  include_additional: false # рахувати також 18 крайових серій з homopolymers_additional
 
 cohort:
   min_depth:

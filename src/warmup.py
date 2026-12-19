@@ -123,15 +123,16 @@ for chrom, items in regions.items():
             nucleotide = match.group(1)
             length = hp_end - hp_start
 
-            # Only terminal runs can reach four bases outside this interval.
-            if length < 4 and hp_start > start and hp_end < end:
+            if length < 3:
                 continue
 
             overlapping = [
                 item for item in items
-                if item["start"] < hp_end
-                and item["end"] > hp_start
+                if item["start"] <= hp_start and hp_end <= item["end"]
             ]
+
+            if not overlapping:
+                continue
 
             amplicons = sorted({
                 item["amplicon"] for item in overlapping
@@ -143,14 +144,12 @@ for chrom, items in regions.items():
                 for gene in item["genes"]
             })
 
-            # Extend terminal runs without a fixed padding limit.
+            # A maximal run must fit completely in one amplicon.
             ref = genome[chrom]
             left, right = hp_start, hp_end
-            while left <= start and left > 0 and ref[left - 1:left] == nucleotide:
-                left -= 1
-            while right >= end and right < len(ref) and ref[right:right + 1] == nucleotide:
-                right += 1
-            if right - left < 4:
+            if left and ref[left - 1:left] == nucleotide:
+                continue
+            if right < len(ref) and ref[right:right + 1] == nucleotide:
                 continue
             distance = min(left - start, end - right)
             crosses = distance < 0
@@ -165,7 +164,7 @@ for chrom, items in regions.items():
                 "in_panel_start": hp_start,
                 "in_panel_end": hp_end,
                 "in_panel_length": length,
-                "passes_in_panel_threshold": length >= 4,
+                "passes_in_panel_threshold": length >= 3,
                 "crosses_edge": crosses,
                 "dist_to_edge": distance,
                 "in_primer": distance < PRIMER_ZONE_BP,
@@ -217,13 +216,12 @@ df.insert(
     ).astype(int)
 )
 
-excluded = df.loc[~df["passes_in_panel_threshold"]].copy()
-assert excluded["crosses_edge"].all()
+assert not df["crosses_edge"].any()
 assert (df["in_panel_length"] == df["in_panel_end"] - df["in_panel_start"]).all()
 
 print("Validating results...")
 
-assert (df["length"] >= 4).all()
+assert (df["length"] >= 3).all()
 assert df["nucleotide"].isin(list("ACGT")).all()
 assert ((df["end"] - df["start"]) == df["length"]).all()
 assert df["length"].is_monotonic_decreasing
@@ -252,14 +250,6 @@ for chrom, group in df.groupby("chromosome"):
         previous_end = row.end
 
 
-excluded["reason"] = [
-    f"Crosses panel edge: {n} of {total} bp inside panel (minimum 4 bp)."
-    for n, total in zip(excluded["in_panel_length"], excluded["full_length"])
-]
-df = df.loc[df["passes_in_panel_threshold"]].copy()
-for table in (df, excluded):
-    table["rank"] = table["length"].rank(method="dense", ascending=False).astype(int)
-edges = df.loc[df["crosses_edge"]]
 
 
 def distribution(column):
@@ -317,7 +307,7 @@ summary = pd.DataFrame({
     "value": [
         "hg19",
         "BED: 0-based, half-open",
-        4,
+        3,
         amplicon_count,
         merged_count,
         covered_bases,
@@ -334,9 +324,8 @@ summary = pd.DataFrame({
     ]
 })
 
-for stem, table in (("homopolymers", df), ("homopolymers_additional", excluded)):
-    table.to_csv(OUTPUT / f"{stem}.csv", index=False)
-    table.to_csv(OUTPUT / f"{stem}.tsv", sep="\t", index=False)
+df.to_csv(OUTPUT / "homopolymers.csv", index=False)
+df.to_csv(OUTPUT / "homopolymers.tsv", sep="\t", index=False)
 
 extra_summary = [
     ("Amplicons with homopolymers", df["amplicon_id"].nunique()),
@@ -346,9 +335,8 @@ extra_summary = [
     ("Gene annotation level", "Amplicon-level inference"),
     ("Independent gene validation", "Not performed"),
     ("Ranking method", "Dense ranking by full reference length"),
-    ("Boundary policy", "At least 4 bp inside panel, report full run"),
-    ("Warm-up (>=4 bp in panel)", len(df)),
-    ("Outside Warm-up subset", len(excluded)),
+    ("Boundary policy", "Complete run in a single amplicon"),
+    ("Warm-up (>=3 bp in panel)", len(df)),
     ("Duplicate genomic intervals",
         int(df.duplicated(["chromosome", "start", "end"]).sum())),
     ("Multiple gene labels",
@@ -363,24 +351,6 @@ summary = pd.concat(
     ignore_index=True
 )
 
-verification = pd.DataFrame([
-    ("Source", "Previous independent algorithm verification"),
-    ("Reference", "hg19"),
-    ("Primary algorithm", "Regular expression"),
-    ("Alternative algorithm", "Groupby"),
-    ("Primary result", 430),
-    ("Alternative result", 430),
-    ("Previous Warm-up subset records", 430),
-    ("Only in alternative result", 0),
-    ("Only in primary result", 0),
-    ("Sequence or length mismatches", 0),
-    ("Boundary flag mismatches", 0),
-    ("Dense ranking", "Verified"),
-    ("Shared dependency", "pyfaidx"),
-    ("Independent FASTA reader", "Not verified"),
-    ("Excluded short boundary observations", 18)
-], columns=["metric", "previous_verification_result"])
-
 boundary_cases = df.loc[
     df["touches_boundary"]
 ].copy()
@@ -389,7 +359,7 @@ methodology = pd.DataFrame([
     ("Reference genome", "hg19"),
     ("Coordinates", "BED, zero-based, half-open"),
     ("Panel", "210 targeted amplicons"),
-    ("Minimum length", "4 identical nucleotides"),
+    ("Minimum length", "3 identical nucleotides"),
     ("Allowed nucleotides", "A, C, G, T"),
     ("Ambiguous bases", "Excluded from runs"),
     ("Coverage", "Union of covered panel intervals"),
@@ -397,23 +367,19 @@ methodology = pd.DataFrame([
     ("Tie breaking", "Natural chromosome order, start"),
     ("Gene labels", "Inferred from overlapping CHP2 hotspots"),
     ("Gene limitation", "No independent positional annotation"),
-    ("Boundary policy", "Filter on panel overlap, report full run"),
-    ("Excluded from Warm-up only", len(excluded)),
+    ("Boundary policy", "Complete run in a single amplicon"),
     ("Primer proximity", "dist_to_edge < 5 bp, proxy only"),
-    ("Crossing rows", "Yellow = retained, orange = excluded from Warm-up"),
     ("Scope", "Reference panel characterization only")
 ], columns=["parameter", "description"])
 
 sheets = {
     "Homopolymers": df,
-    "Crosses edge": edges,
     "Summary": summary,
     "By length": by_length,
     "By nucleotide": by_nucleotide,
     "By chromosome": by_chromosome,
     "By gene": by_gene,
     "Boundary cases": boundary_cases,
-    "Verification": verification,
     "Methodology": methodology
 }
 
@@ -464,17 +430,13 @@ def write_workbook(path, sheets):
 
             for row in sheet.iter_rows(min_row=2):
                 for cell in row:
-                    if "crosses_edge" in table and table["crosses_edge"].iat[cell.row - 2]:
-                        retained = table["passes_in_panel_threshold"].iat[cell.row - 2]
-                        cell.fill = PatternFill(fill_type="solid", fgColor="FFF2B2" if retained else "FFD2AF")
-                    elif cell.row % 2 == 0:
+                    if cell.row % 2 == 0:
                         cell.fill = PatternFill(
                             fill_type="solid",
                             fgColor="F2F4F7"
                         )
 
 write_workbook(OUTPUT / "homopolymers.xlsx", sheets)
-write_workbook(OUTPUT / "homopolymers_additional.xlsx", {"Additional": excluded})
 
 print("\n========== WARM-UP ==========")
 print(summary.to_string(index=False))

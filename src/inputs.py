@@ -28,15 +28,9 @@ def check_inputs(paths):
 
 def load_sites():
     sites = pd.read_csv(root / "results/warmup/homopolymers.csv")
-    sites = pd.concat(
-        [
-            sites.assign(panel_set="primary"),
-            pd.read_csv(root / "results/warmup/homopolymers_additional.csv").assign(
-                panel_set="boundary"
-            ),
-        ],
-        ignore_index=True,
-    )
+    if sites.crosses_edge.any() or not sites.in_panel_length.eq(sites.length).all():
+        raise ValueError("Expected only fully covered homopolymers")
+    sites["panel_set"] = "primary"
     sites = sites.merge(
         pd.read_table(root / "results/main_summary/flank_audit.tsv"),
         on=["chromosome", "start", "end"],

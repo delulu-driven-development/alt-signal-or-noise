@@ -4,7 +4,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from common import rel
+from common import rel, load_catalog, load_config
+from ml_baseline import build_target
 from ml_predict import NoiseModel, risk
 from ml_train import CONFIGS, amplicon_folds, grouped_oof
 
@@ -51,7 +52,13 @@ def test_predictions_and_features():
         "amplicon_id",
     }
     cv = pd.read_table(ML / "cv_predictions.tsv")
-    assert cv.hp_id.is_unique and len(cv) == 430
+    cfg = load_config()
+    catalog = load_catalog(cfg)
+    target = build_target(cfg, catalog)
+    assert len(catalog) == 1393
+    assert cv.hp_id.is_unique
+    assert set(cv.hp_id) == set(target.loc[target.noise_tumor.notna(), "hp_id"])
+    assert set(catalog.hp_id) - set(cv.hp_id) == {"PDGFRA_chr4_55141051_C3"}
     np.testing.assert_allclose(cv.pred_final, (cv.pred_fwd + cv.pred_rev) / 2)
     assert cv.pred_final.between(0, 1).all()
     stability = pd.read_table(ML / "split_stability.tsv")
@@ -63,11 +70,11 @@ def test_saved_model_reproduces_panel():
     model = NoiseModel.load()
     features = pd.read_table(ML / "strand_features.tsv")
     actual = model.summarize(
-        model.predict_strands(features[features.length >= 4]),
+        model.predict_strands(features[features.length >= 3]),
         ["chrom", "start", "end", "amplicon_id"],
     )
     expected = pd.read_table(ML / "panel_predictions.tsv")
-    assert len(actual) == len(expected) == 448
+    assert len(actual) == len(expected) == 1393
     for col in ["pred_fwd", "pred_rev", "pred_noise_raw", "pred_noise"]:
         np.testing.assert_allclose(
             actual[col], expected.sort_values(["chrom", "start"])[col]

@@ -46,8 +46,8 @@ def simulate(seed=584, n=100):
                         "bg_inv_depth": inv,
                         "chrom": "sim",
                         "start": i,
-                        "length": 4,
-                        "observed_length": 3,
+                        "length": 3,
+                        "observed_length": 2,
                         "controls": 29,
                         "controls_ge20pct": 0,
                         "gnomad_af": np.nan,
@@ -59,7 +59,7 @@ def simulate(seed=584, n=100):
     pieces = []
     for _, group in df.groupby("signal"):
         group = group.copy()
-        classify(group, 89756)
+        classify(group, TESTS)
         pieces.append(group)
     df = pd.concat(pieces)
     # Original tumor shortlist with no population or carrier flags in this simulation.
@@ -95,13 +95,20 @@ def simulate(seed=584, n=100):
 VAFS = (0, 0.01, 0.02, 0.03, 0.05, 0.10, 0.20, 0.50, 0.80)
 DEPTHS = (30, 50, 100, 250, 500, 1000, 2000)
 # Background noise by run length: tumor-cohort medians (regions.tsv); "clean" = 0.4%.
-BACKGROUND = {"clean": 0.004, "4 bp": 0.017, "5 bp": 0.045, "6 bp": 0.10, "7 bp": 0.18}
+MAIN = root / "results/main"
+regions = pd.read_table(MAIN / "regions.tsv")
+medians = regions.loc[regions.primary_rank.notna()].groupby("length").tumor.median()
+BACKGROUND = {"clean": 0.004, **{f"{n} bp": medians[n] for n in range(3, 8)}}
 STRANDS = {
     "balanced": (0.5, False),    # depth split 50/50, signal on both directions
     "asymmetric": (0.85, False),  # 85% of reads forward, signal on both directions
     "artifact": (0.5, True),      # the extra reads appear on the forward direction only
 }
-TESTS = 89756  # size of the real BH family, so per-test thresholds match the screen
+# Each observed alternative is tested in every sample with depth >= 100.
+keys = ["chrom", "start"]
+eligible = pd.read_table(MAIN / "samples.tsv", usecols=keys + ["depth"]).query("depth >= 100")
+alternatives = pd.read_table(MAIN / "alleles.tsv", usecols=keys)
+TESTS = int(eligible.groupby(keys).size().mul(alternatives.groupby(keys).size()).sum())
 PREVALENCE = 0.01  # assumed share of true signals among observations, for precision
 
 
@@ -111,6 +118,7 @@ def extended(seed=584, n=60, rho=0.002):
     rng = np.random.default_rng(seed)
     rows = []
     for bg_label, mu in BACKGROUND.items():
+        run_length = 3 if bg_label == "clean" else int(bg_label.split()[0])
         for dp in DEPTHS:
             for signal in VAFS:
                 for strand, (fwd_share, artifact) in STRANDS.items():
@@ -133,7 +141,7 @@ def extended(seed=584, n=60, rho=0.002):
                             a, b = rng.binomial(fd, true), rng.binomial(rd, true)
                         rows.append(
                             dict(
-                                chrom=f"{bg_label}|{dp}", start=i, length=4, observed_length=3,
+                                chrom=f"{bg_label}|{dp}", start=i, length=run_length, observed_length=run_length - 1,
                                 background_label=bg_label, strand=strand, signal=signal,
                                 depth=dp, forward_depth=fd, reverse_depth=rd, forward=a, reverse=b,
                                 alt_count=a + b, vaf=(a + b) / dp, tissue="tumor", sample=f"s{i}",

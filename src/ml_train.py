@@ -69,22 +69,21 @@ COMPACT = [
 CONFIGS = {
     "compact": {
         "features": COMPACT,
-        "min_len": 4,
+        "min_len": 3,
         "loss": "median",
         "params": {"num_leaves": 4, "min_child_samples": 30},
     },
-    "strand_bases": {"features": BASES_CTX, "min_len": 4, "loss": "median"},
+    "strand_bases": {"features": BASES_CTX, "min_len": 3, "loss": "median"},
     "+position": {
         "features": BASES_CTX + STRAND_POSITION,
-        "min_len": 4,
+        "min_len": 3,
         "loss": "median",
     },
-    "+flows": {"features": FULL, "min_len": 4, "loss": "median"},
-    "+short_runs": {"features": FULL, "min_len": 2, "loss": "median"},
-    "binomial": {"features": FULL, "min_len": 2, "loss": "binomial"},
+    "+flows": {"features": FULL, "min_len": 3, "loss": "median"},
+    "binomial": {"features": FULL, "min_len": 3, "loss": "binomial"},
     "binomial+blood": {
         "features": FULL + ["is_blood"],
-        "min_len": 2,
+        "min_len": 3,
         "loss": "binomial",
         "blood": True,
     },
@@ -93,12 +92,12 @@ TARGET_COLS = ("obs_tumor", "obs_blood", "n_tumor", "n_blood")
 
 
 def strand_table(cfg: dict) -> pd.DataFrame:
-    """Build both orientations for every run of at least two bases."""
+    """Build both orientations for every run of at least three bases."""
     cat = pd.read_csv(rel("results/ml") / "catalog_ml.tsv", sep="\t")
     panel = read_panel(data_path(cfg, "panel_bed"))
     with pysam.FastaFile(str(data_path(cfg, "reference"))) as fa:
         f = panel_strand_features(
-            panel, lambda c, s, e: fa.fetch(c, s, e), 2, cfg["ml"]["flow_order"]
+            panel, lambda c, s, e: fa.fetch(c, s, e), 3, cfg["ml"]["flow_order"]
         )
     df = cat.drop(columns=["base", "length"]).merge(
         f.drop(columns="amplicon_id"), on=["chrom", "start", "end"]
@@ -222,7 +221,7 @@ def evaluate(name: str, sp: pd.DataFrame, hp_obs: pd.DataFrame) -> dict:
     for _, s in sp[sp.hp_id.isin(L.index)].groupby("seed"):
         s = s.assign(length=s.hp_id.map(L))
         ok = s.obs_tumor.notna()
-        k4 = ok & (s.length == 4)
+        k3 = ok & (s.length == 3)
         h = hp_obs.merge(
             s.groupby("hp_id").pred.mean().rename("pred_hp"),
             left_on="hp_id_ml",
@@ -235,14 +234,14 @@ def evaluate(name: str, sp: pd.DataFrame, hp_obs: pd.DataFrame) -> dict:
         rows.append(
             {
                 "spearman_strand": spearmanr(s.pred[ok], s.obs_tumor[ok]).statistic,
-                "spearman_strand_4mer": spearmanr(
-                    s.pred[k4], s.obs_tumor[k4]
+                "spearman_strand_3mer": spearmanr(
+                    s.pred[k3], s.obs_tumor[k3]
                 ).statistic,
                 "spearman": spearmanr(h.pred_hp, h.noise_tumor).statistic,
-                "spearman_4mer": spearmanr(
-                    h.pred_hp[h.length == 4], h.noise_tumor[h.length == 4]
+                "spearman_3mer": spearmanr(
+                    h.pred_hp[h.length == 3], h.noise_tumor[h.length == 3]
                 ).statistic,
-                "auroc_unstable_4_5": roc_auc_score(
+                "auroc_unstable_3_5": roc_auc_score(
                     h.noise_tumor[h.length <= 5] >= UNSTABLE, h.pred_hp[h.length <= 5]
                 ),
                 "spearman_blood": spearmanr(
@@ -372,8 +371,8 @@ def main() -> None:
     for r in results:
         name = r["model"]
         print(
-            f"  {name:15s} strand ρ={r['spearman_strand']:.3f} (4-mers {r['spearman_strand_4mer']:.3f}) | "
-            f"HP ρ={r['spearman']:.3f} (4-mers {r['spearman_4mer']:.3f}), AUROC {r['auroc_unstable_4_5']:.3f}",
+            f"  {name:15s} strand ρ={r['spearman_strand']:.3f} (3-mers {r['spearman_strand_3mer']:.3f}) | "
+            f"HP ρ={r['spearman']:.3f} (3-mers {r['spearman_3mer']:.3f}), AUROC {r['auroc_unstable_3_5']:.3f}",
             flush=True,
         )
 

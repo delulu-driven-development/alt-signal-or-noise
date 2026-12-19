@@ -72,20 +72,14 @@ def pct():
 
 
 def coverage(r):
-    fig, ax = chart("Coverage across the 448 panel loci")
+    fig, ax = chart(f"Coverage across {len(r):,} fully covered loci")
     bins = [0, 10, 20, 30, 40, 50, 60, 68]
-    for i, (key, label, color) in enumerate(
-        [("primary", "Primary", teal), ("boundary", "Boundary", orange)]
-    ):
-        counts = np.histogram(r.loc[r.panel_set == key, "callable_samples"], bins)[0]
-        bars = ax.bar(
-            np.arange(7) + 0.36 * (i - 0.5), counts, 0.35, color=color, label=label
-        )
-        ax.bar_label(bars, labels=[str(c) if c else "" for c in counts], padding=3)
+    counts = np.histogram(r.callable_samples, bins)[0]
+    bars = ax.bar(np.arange(7), counts, 0.6, color=teal)
+    ax.bar_label(bars, padding=3)
     ax.set_xticks(range(7), [f"{a}–{b - 1}" for a, b in itertools.pairwise(bins)])
     ax.set(xlabel="Samples with at least 30 spanning reads", ylabel="Loci")
     ax.margins(y=0.15)
-    ax.legend(frameon=False)
     return export(fig, "main", "01_coverage")
 
 
@@ -235,9 +229,9 @@ def burden(b):
             s=55,
             color=color,
         )
-        ax.text(33, i, f"n = {len(points)}", va="center")
+        ax.text(b.outlier.max() * 1.06, i, f"n = {len(points)}", va="center")
     ax.set_yticks([0, 1], ["Blood", "Tumor"])
-    ax.set(xlim=(-1, 37), ylim=(-0.5, 1.5), xlabel="Outlier alleles per sample")
+    ax.set(xlim=(-1, b.outlier.max() * 1.22), ylim=(-0.5, 1.5), xlabel="Outlier alleles per sample")
     return export(fig, "main", "08_quality")
 
 
@@ -319,30 +313,3 @@ def distribution(main):
     bars(axes[0], lengths, "Run count by length (bp)", teal)
     bars(axes[1], bases, "Run count by base", ink)
     return export(fig, "warmup", "02_distribution")
-
-
-def edges(runs, main, extra):
-    edges = runs.loc[runs.crosses_edge]
-    counts = edges.in_panel_length.value_counts().sort_index()
-    fig, ax = plt.subplots(figsize=(9, 3.4), layout="constrained")
-    ax.axvspan(0.5, 3.5, color="#FFF2E9")
-    ax.axvspan(3.5, 5.5, color="#E3F5F2")
-    for x, total in counts.items():
-        color = orange if x < 4 else teal
-        ax.bar(x, total, width=0.47, color=color)
-        ax.text(x, total + 0.26, str(total), ha="center", weight="bold")
-    ax.text(2, 8.5, f"Supplementary  ·  {len(extra)}", ha="center", weight="bold")
-    ax.text(
-        4.5, 8.5, f"Primary  ·  {main.crosses_edge.sum()}", ha="center", weight="bold"
-    )
-    ax.set(
-        xlim=(0.5, 5.5),
-        ylim=(0, 9.7),
-        xticks=range(1, 6),
-        yticks=[],
-        xlabel="Bases inside the panel",
-    )
-    ax.set_title("Runs crossing an amplicon edge", loc="left", pad=12)
-    ax.spines[:].set_visible(False)
-    ax.tick_params(length=0, pad=7)
-    return export(fig, "warmup", "03_edges")

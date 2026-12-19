@@ -51,18 +51,18 @@ def find_runs(seq: str, min_len: int) -> list[tuple[int, int, str]]:
     return [(m.start(), m.end(), m.group(1)) for m in re.finditer(rf"([ACGT])\1{{{min_len - 1},}}", seq)]
 
 
-def features_from_sequence(seq: str, amp_start: int, amp_end: int, min_length: int = 4) -> pd.DataFrame:
-    """Гомополімери (≥ min_length, що перекривають [amp_start, amp_end)) і їх ознаки.
+def features_from_sequence(seq: str, amp_start: int, amp_end: int, min_length: int = 3) -> pd.DataFrame:
+    """Гомополімери (≥ min_length, повністю всередині [amp_start, amp_end)) і їх ознаки.
 
     seq — послідовність амплікона з запасом по краях; amp_start/amp_end — межі вставки в seq.
     Координати start/end у результаті — відносно seq.
     """
     seq = seq.upper()
-    short = find_runs(seq, 3)  # сусідні серії ≥ 3 — для ознак «тісноти»
+    short = [(a, b, x) for a, b, x in find_runs(seq, 3) if amp_start <= a and b <= amp_end]  # сусідні серії ≥ 3 — для ознак «тісноти»
     amp = seq[amp_start:amp_end]
     rows = []
     for s, e, b in find_runs(seq, min_length):
-        if e <= amp_start or s >= amp_end:
+        if s < amp_start or e > amp_end:
             continue
         L = e - s
         left = seq[max(0, s - FLANK) : s].rjust(FLANK, "N")[::-1]  # l1 = найближча зліва
@@ -101,7 +101,7 @@ def features_from_sequence(seq: str, amp_start: int, amp_end: int, min_length: i
     return pd.DataFrame(rows, columns=["start", "end", *FEATURES])
 
 
-def panel_features(panel: pd.DataFrame, fetch, min_length: int = 4) -> pd.DataFrame:
+def panel_features(panel: pd.DataFrame, fetch, min_length: int = 3) -> pd.DataFrame:
     """Ознаки для всіх ампліконів панелі. fetch(chrom, start, end) -> послідовність hg19."""
     parts = []
     for a in panel.itertuples():
@@ -116,7 +116,7 @@ def panel_features(panel: pd.DataFrame, fetch, min_length: int = 4) -> pd.DataFr
         f.insert(1, "amplicon_id", a.amplicon_id)
         parts.append(f)
     df = pd.concat(parts, ignore_index=True)
-    # гомополімер у двох ампліконах, що перекриваються, — лишаємо той, де він далі від краю
+    # Якщо два амплікони містять повну серію, обираємо більшу відстань до краю.
     df = df.sort_values("dist_to_edge", ascending=False).drop_duplicates(["chrom", "start", "end"])
     return df.sort_values(["chrom", "start"]).reset_index(drop=True)
 
@@ -125,9 +125,6 @@ def panel_features(panel: pd.DataFrame, fetch, min_length: int = 4) -> pd.DataFr
 # Помилка Ion Torrent залежить від того, що відбувається з ридом ДО гомополімера в напрямку читання:
 # які бази й потоки передували серії і як далеко вона від початку рида (фазування накопичується).
 # Прямий рид починається на лівому краю вставки, зворотний — на правому (праймери обрізано).
-# Шум на двох ланцюгах того самого 4-мера майже не корелює (Spearman −0.02), тому симетричні ознаки
-# принципово не можуть його пояснити.
-
 _RC = str.maketrans("ACGTN", "TGCAN")
 
 STRAND_CATEGORICAL = ["base"] + [f"up{i}" for i in range(1, FLANK + 1)] + [f"dn{i}" for i in range(1, FLANK + 1)]
@@ -164,7 +161,7 @@ def simulate_flows(seq: str, flow_order: str) -> list[int]:
 
 
 def _read_direction_rows(rseq: str, read_start: int, read_end: int, min_length: int, flow_order: str) -> list[dict]:
-    short = find_runs(rseq, 3)
+    short = [(a, b, x) for a, b, x in find_runs(rseq, 3) if read_start <= a and b <= read_end]
     amp = rseq[read_start:read_end]
     # потоки від початку рида: серії послідовності [read_start, кінець)
     tail = rseq[read_start:]
@@ -173,7 +170,7 @@ def _read_direction_rows(rseq: str, read_start: int, read_end: int, min_length: 
     flow_at = dict(zip(run_starts, flows))
     rows = []
     for s, e, b in find_runs(rseq, min_length):
-        if e <= read_start or s >= read_end:
+        if s < read_start or e > read_end:
             continue
         up = rseq[max(0, s - FLANK) : s].rjust(FLANK, "N")[::-1]
         dn = rseq[e : e + FLANK].ljust(FLANK, "N")
@@ -181,7 +178,7 @@ def _read_direction_rows(rseq: str, read_start: int, read_end: int, min_length: 
         after = [(os_, oe) for os_, oe, _ in short if os_ >= e]
         ub = max(before, key=lambda x: x[1]) if before else None
         da = min(after, key=lambda x: x[0]) if after else None
-        rs = max(s, read_start)  # серія, що перетинає край, починається для рида на краю
+        rs = s
         f_hp = flow_at.get(rs)
         prev_runs = [p for p in run_starts if p < rs]
         next_runs = [p for p in run_starts if p >= e]

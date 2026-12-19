@@ -51,7 +51,10 @@ $(WARMUP): src/warmup.py
 	$(PY) src/warmup.py
 
 main: $(MAIN)/COMPLETE.sha256
-$(MAIN)/COMPLETE.sha256: $(WARMUP) $(MAIN_SRC)
+$(SUMMARY)/flank_audit.tsv: $(WARMUP) src/flank_audit.py
+	$(PY) -m src.flank_audit
+
+$(MAIN)/COMPLETE.sha256: $(SUMMARY)/flank_audit.tsv $(WARMUP) $(MAIN_SRC)
 	$(PY) src/main.py
 
 # --- independent measurement on BAM alignments (cross-check and ML inputs) --------------------------
@@ -96,7 +99,7 @@ $(MAIN)/classification.tsv: $(MAIN)/COMPLETE.sha256 $(ALN)/variants_classified.t
 $(SUMMARY)/null_calibration.tsv: $(MAIN)/COMPLETE.sha256 src/sensitivity.py src/screening.py
 	$(PY) -m src.sensitivity
 
-$(SUMMARY)/fn_metrics.tsv: src/filter_benchmark.py src/screening.py src/final_calls.py
+$(SUMMARY)/fn_metrics.tsv: $(MAIN)/COMPLETE.sha256 src/filter_benchmark.py src/screening.py src/final_calls.py
 	$(PY) -m src.filter_benchmark
 
 # --- machine learning ------------------------------------------------------------------------------

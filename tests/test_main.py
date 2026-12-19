@@ -158,7 +158,7 @@ class Deliverables(unittest.TestCase):
     def test_cohort(self):
         folder = inputs.root / "results/main_summary"
         r = pd.read_table(folder / "regions.tsv")
-        self.assertEqual(len(r), 448)
+        self.assertEqual(len(r), 1393)
         self.assertEqual(len(pd.read_table(folder / "amplicons.tsv")), 210)
         self.assertTrue((r["rank"].notna() == (r.callable_samples >= 10)).all())
         self.assertTrue((r.depth50_n <= r.callable_samples).all())
@@ -241,8 +241,9 @@ class AuditRegression(unittest.TestCase):
     def test_public_summary(self):
         path = inputs.root / "results/main_summary"
         r = pd.read_table(path / "regions.tsv")
-        self.assertEqual(r.ambiguous9.sum(), 113)
-        self.assertFalse(r.loc[r.panel_set == "boundary", "primary_rank"].notna().any())
+        self.assertEqual(r.ambiguous9.sum(), 360)
+        self.assertTrue(r.panel_set.eq("primary").all())
+        self.assertTrue(r.length.ge(3).all())
         h = pd.read_table(path / "heat.tsv").merge(r, on=["chrom", "start"])
         for t in ["blood", "tumor"]:
             self.assertTrue(
@@ -290,3 +291,22 @@ class PipelineChecks(unittest.TestCase):
                 publish(None, [], [], [], out)
             self.assertEqual(previous.read_text(), "previous")
             self.assertEqual(list(out.parent.iterdir()), [out])
+
+
+def test_complete_runs_match_all_outputs():
+    root = inputs.root / "results"
+    catalog = pd.read_table(root / "warmup/homopolymers.tsv")
+    assert catalog.length.ge(3).all()
+    assert catalog.length.eq(catalog.in_panel_length).all()
+    assert not catalog.crosses_edge.any()
+    assert catalog.touches_boundary.sum() == 25
+    keys = ["chrom", "start", "end"]
+    expected = set(catalog.rename(columns={"chromosome": "chrom"})[keys].itertuples(index=False, name=None))
+    assert len(expected) == len(catalog) == 1393
+    for name in ("main_summary/regions", "alignment/cohort_ranking", "ml/catalog_ml",
+                 "ml/panel_predictions", "ml/pilot/predictions", "submission/regions"):
+        frame = pd.read_table(root / (name + ".tsv"))
+        assert len(frame) == len(expected), name
+        assert set(frame[keys].itertuples(index=False, name=None)) == expected, name
+    loci = pd.read_table(root / "bio_annotation/loci.tsv")
+    assert set(loci.locus_id) == {f"{chrom}:{start + 1}-{end}" for chrom, start, end in expected}

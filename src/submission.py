@@ -3,7 +3,7 @@
     python -m src.submission
 
   hotspots.bed             one row per observed non-reference run length (ALT example format)
-  regions.tsv              448 loci: cohort statistics, rank, bootstrap CI, region category
+  regions.tsv              1393 loci: cohort statistics, rank, bootstrap CI, region category
   classification.tsv       per allele: final-class counts and the strongest call
   candidate_evidence.tsv   selected candidates with exact-flank, alignment and Q20 evidence
   final_classes.tsv        observation counts by tissue, final class and confidence
@@ -59,9 +59,9 @@ def readme(regions, classes):
         "",
         "## Що показав аналіз панелі ALT",
         "",
-        f"У [каталозі](../warmup/homopolymers.tsv) є {int(cats.sum())} основних повторів. "
+        f"У [каталозі](../warmup/homopolymers.tsv) є {int(cats.sum())} повних повторів довжиною щонайменше 3 нуклеотиди. "
         f"Для {len(ranked)} вистачило даних щонайменше з 10 зразків. "
-        f"У [таблиці ділянок](regions.tsv) також є {len(regions) - int(cats.sum())} повторів на межах ампліконів.",
+        "Кожен повтор у [таблиці ділянок](regions.tsv) повністю лежить в одному ампліконі.",
         "",
         f"Найбільшу частку прочитань із довжиною, відмінною від еталонної, мають {top}. "
         "У дужках наведено медіану за зразками. Високе значення вказує на нестабільність вимірювання. "
@@ -76,7 +76,7 @@ def readme(regions, classes):
         "[Докази та обмеження для кожного кандидата](candidate_evidence.tsv).",
         "",
         f"[Модель для проєктування панелей](../../notebooks/03_ml.ipynb) розрізняє повтори довжиною "
-        f"4–5 нуклеотидів за порогом шуму 5 % з AUROC {cv.auroc_unstable_4_5:.2f}. "
+        f"3–5 нуклеотидів за порогом шуму 5 % з AUROC {cv.auroc_unstable_3_5:.2f}. "
         "Це оцінка здатності моделі ранжувати ділянки за ризиком помилки.",
         "",
         "## Як зіставити результати",
@@ -146,8 +146,8 @@ def summary_block():
     lines = [
         "## Summary",
         "",
-        f"- **Panel:** {len(prim)} homopolymers ≥ 4 bp in 210 amplicons; {len(ranked)} measurable in ≥ 10 of 67 samples.",
-        f"- **Noise grows with run length:** median wrong-length reads {pct(by_len.get(4))} at 4 bp, "
+        f"- **Panel:** {len(prim)} complete homopolymers ≥ 3 bp in 210 amplicons; {len(ranked)} measurable in ≥ 10 of 67 samples.",
+        f"- **Noise grows with run length:** median wrong-length reads {pct(by_len.get(3))} at 3 bp, "
         f"{pct(by_len.get(6))} at 6 bp, {pct(by_len.get(8))} at 8 bp, {pct(by_len.get(14))} at 14 bp.",
         f"- **Region reliability:** " + ", ".join(f"{k.replace('_', ' ')} {v}" for k, v in cats.items()) + ".",
         f"- **Classification of {int(cls.sum()):,} observed length changes:** "
@@ -161,8 +161,8 @@ def summary_block():
         f"- **Detection limit (synthetic):** {pct(fn.loc[0.05, 'review_retention'], 0)} of 5% and "
         f"{pct(fn.loc[0.10, 'review_retention'], 0)} of 10% VAF signals retained; false calls "
         f"{pct(fn.false_positive_rate_call.iloc[0], 2)}.",
-        f"- **ML (bonus):** strand ρ {cv.spearman_strand:.2f} (4-mers {cv.spearman_strand_4mer:.2f}), "
-        f"AUROC {cv.auroc_unstable_4_5:.2f} for ≥ 5% noise in 4–5-mers; {chosen.replace('_', ' ')} calibration "
+        f"- **ML (bonus):** strand ρ {cv.spearman_strand:.2f} (3-mers {cv.spearman_strand_3mer:.2f}), "
+        f"AUROC {cv.auroc_unstable_3_5:.2f} for ≥ 5% noise in 3–5-mers; {chosen.replace('_', ' ')} calibration "
         f"cuts ECE {cal.loc['none', 'ece']:.4f} → {cal.loc[chosen, 'ece']:.4f}.",
         "",
         "### Official results",

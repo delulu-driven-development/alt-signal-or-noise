@@ -46,6 +46,7 @@ src/final_calls.py
 src/finalize.py
 src/hp_lengths.py
 src/inputs.py
+src/flank_audit.py
 src/main.py
 src/ml_baseline.py
 src/ml_calibration.py
@@ -105,9 +106,6 @@ results/main_summary/ucsc_panel.tsv
 results/warmup/homopolymers.csv
 results/warmup/homopolymers.tsv
 results/warmup/homopolymers.xlsx
-results/warmup/homopolymers_additional.csv
-results/warmup/homopolymers_additional.tsv
-results/warmup/homopolymers_additional.xlsx
 results/ml/calibration.tsv
 results/ml/calibration_check.tsv
 results/ml/calibration_metrics.tsv
@@ -144,7 +142,6 @@ results/figures/main/10_null.png
 results/figures/main/11_validation.png
 results/figures/warmup/01_longest.png
 results/figures/warmup/02_distribution.png
-results/figures/warmup/03_edges.png
 results/figures/validation/ml.png
 results/figures/validation/fn_sensitivity.png
 results/figures/ml/ml_calibration.png

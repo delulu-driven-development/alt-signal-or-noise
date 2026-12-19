@@ -80,9 +80,9 @@ class NoiseModel:
     def predict_sequence(
         self, seq: str, amp_start: int = 0, amp_end: int | None = None
     ) -> pd.DataFrame:
-        """Score runs of at least four bases in an amplicon."""
+        """Score runs of at least three bases in an amplicon."""
         amp_end = len(seq) if amp_end is None else amp_end
-        f = strand_features(seq, amp_start, amp_end, 4, self.meta["flow_order"])
+        f = strand_features(seq, amp_start, amp_end, 3, self.meta["flow_order"])
         if f.empty:
             return pd.DataFrame(
                 columns=["start", "end", "base", "length", "pred_noise", "risk"]
@@ -95,7 +95,7 @@ class NoiseModel:
         panel = read_panel(bed)
         with pysam.FastaFile(str(reference)) as fa:
             f = panel_strand_features(
-                panel, lambda c, s, e: fa.fetch(c, s, e), 4, self.meta["flow_order"]
+                panel, lambda c, s, e: fa.fetch(c, s, e), 3, self.meta["flow_order"]
             )
         keys = ["chrom", "start", "end", "amplicon_id"]
         st = self.predict_strands(f)

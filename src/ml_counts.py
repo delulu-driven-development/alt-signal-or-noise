@@ -1,10 +1,10 @@
-"""ML · Розширений каталог (серії ≥ 2 bp) і довжини в ридах для нього — більше прикладів для моделі шуму.
+"""ML · Розширений каталог (серії ≥ 3 bp) і довжини в ридах для нього — більше прикладів для моделі шуму.
 
     python src/ml_counts.py
 
 Каталог будується з BED панелі та hg19 тими ж правилами, що й ознаки моделі (ml_features), а
 вимірювання довжини — тією ж функцією, що й main task (hp_lengths.count_sample), тому для серій
-≥ 4 bp числа збігаються з results/alignment/hp_metrics.tsv.
+≥ 3 bp числа збігаються з results/alignment/hp_metrics.tsv.
 
 Виходи: results/ml/catalog_ml.tsv, results/alignment/hp_metrics_ml.tsv (дані по зразках, приватно).
 """
@@ -20,7 +20,7 @@ from coverage import read_panel
 from hp_lengths import count_sample
 from ml_features import BASES, panel_features
 
-MIN_LENGTH = 2
+MIN_LENGTH = 3
 
 
 def ml_catalog(cfg: dict) -> pd.DataFrame:

@@ -144,7 +144,7 @@ def nested(units, all_amps):
                 weight * predictions["cat"] + (1 - weight) * predictions["tuned"]
             )
             specialized = predictions["compact"].copy()
-            mask = test.length.eq(4)
+            mask = test.length.eq(3)
             # The offset is constant within a single length.
             if mask.any():
                 m = StrandNoiseModel(
@@ -154,17 +154,17 @@ def nested(units, all_amps):
 
                 from ml_train import MEDIAN_PARAMS, frame
 
-                four = train[train.length == 4]
+                three = train[train.length == 3]
                 reg = LGBMRegressor(
                     **(MEDIAN_PARAMS | m.params), random_state=seed, n_jobs=1
                 )
                 reg.fit(
-                    frame(four, m.features),
-                    logit(four.obs_tumor.clip(0.001, 0.999)),
+                    frame(three, m.features),
+                    logit(three.obs_tumor.clip(0.001, 0.999)),
                     categorical_feature=m.cat,
                 )
                 specialized[mask] = expit(reg.predict(frame(test[mask], m.features)))
-            predictions["four_mer"] = specialized
+            predictions["three_mer"] = specialized
             for name, p in predictions.items():
                 rows.append(
                     test[
@@ -260,7 +260,7 @@ def summarize(oof, truth):
         short = paired[paired.length <= 5]
         y = short.noise_tumor >= 0.05
         v = s[s.hp_id.isin(truth.hp_id_ml)].dropna(subset=["obs_tumor"])
-        f = v[v.length == 4]
+        f = v[v.length == 3]
         precision, recall, _ = precision_recall_curve(y, short.pred)
         records.append(
             {
@@ -269,7 +269,7 @@ def summarize(oof, truth):
                 "seed": seed,
                 "n": len(paired),
                 "strand_rho": spearmanr(v.pred, v.obs_tumor).statistic,
-                "strand_4mer": spearmanr(f.pred, f.obs_tumor).statistic,
+                "strand_3mer": spearmanr(f.pred, f.obs_tumor).statistic,
                 "mae": abs(paired.pred - paired.noise_tumor).mean(),
                 "auroc": roc_auc_score(y, short.pred),
                 "average_precision": average_precision_score(y, short.pred),
@@ -336,7 +336,7 @@ def bootstrap(panel, repeats=500):
 
 if __name__ == "__main__":
     features = pd.read_table(OUT / "strand_features.tsv")
-    x = context(features[features.length >= 4])
+    x = context(features[features.length >= 3])
     truth = pd.read_table(OUT / "cv_predictions.tsv")[
         ["hp_id_ml", "length", "noise_tumor"]
     ]

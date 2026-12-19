@@ -166,10 +166,7 @@ def main() -> None:
     cfg = load_config()
     main_dir = out_dir(cfg, "main_dir")
     cat = load_catalog(cfg)
-    # gnomAD — по всіх 448 серіях (як у main-task), щоб вікна і кеш збігалися.
-    cfg_all = {**cfg, "counting": {**cfg["counting"], "include_additional": True}}
-    rows = gnomad_rows(load_catalog(cfg_all), main_dir / "gnomad_cache")
-    rows = [r for r in rows if r["hp_id"] in set(cat.hp_id)]
+    rows = gnomad_rows(cat, main_dir / "gnomad_cache")
 
     cache = fetch(cat, main_dir / "ensembl_cache.json")
     for r in cat.itertuples():
