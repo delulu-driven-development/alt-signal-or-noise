@@ -208,13 +208,13 @@ origin or mismatch repair status is established by this unpaired analysis.
 
 [main.py](src/main.py) coordinates the following stages.
 
-| Stage | Modules |
-|---|---|
-| Locate inputs and count reads | [inputs](src/inputs.py), [counting](src/counting.py) |
+| Stage                                            | Modules                                                                                               |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| Locate inputs and count reads                    | [inputs](src/inputs.py), [counting](src/counting.py)                                                  |
 | Build measurements and classify observed lengths | [observations](src/observations.py), [annotations](src/annotations.py), [screening](src/screening.py) |
-| Rank loci and review candidates | [cohort](src/cohort.py), [review](src/review.py) |
-| Export private tables, BED and Excel | [report](src/report.py), [workbook](src/workbook.py) |
-| Refresh notebook tables | [summary](src/summary.py) |
+| Rank loci and review candidates                  | [cohort](src/cohort.py), [review](src/review.py)                                                      |
+| Export private tables, BED and Excel             | [report](src/report.py), [workbook](src/workbook.py)                                                  |
+| Refresh notebook tables                          | [summary](src/summary.py)                                                                             |
 
 ### Reproduction
 
