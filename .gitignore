@@ -1,0 +1,6 @@
+.venv/
+data/raw
+results/bam/
+*.bam
+*.bai
+*.fastq.gz
