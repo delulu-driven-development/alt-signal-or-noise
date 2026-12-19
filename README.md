@@ -143,3 +143,74 @@ The warm-up characterizes reference sequence features.
 It does not establish sequencing error rates or
 clinical significance.
 <!-- ALT-WARMUP-END -->
+
+## Main problem
+
+Install requirements.txt and run `python src/main.py` after warm-up.
+Keep results/main private. The first run downloads the public UCSC hg19
+snp151Common table (~784 MB compressed) and caches panel bins in common.tsv.
+No sample data leave the computer.
+
+Main.xlsx contains Summary, Regions, Review, SampleQC, Alleles, Variants and Samples.
+hotspots.bed follows the example bedDetail layout with local identifiers.
+Join by hg19 BED coordinates and length change. The 430 primary runs and 18 short boundary overlaps are labeled separately in panel_set.
+
+Count each read once per locus in either orientation using exact 9-base
+flanks and a pure repeat between them. Depth is the number of usable
+spanning reads. Missing fractions indicate no usable reads. Sensitivity
+checks repeat counting with 7-base flanks and with Phred+33 Q20 across
+the repeat and adjacent bases. Review compares local haplotypes with
+12-base flanks using edlib, allowing two edits and rejecting ties.
+This is local validation on the same reads. Partial reads, interruptions,
+primer overlap, PCR dependence and off-target matches can bias estimates.
+
+Rank regions by median nonreference fraction across samples with depth
+>=30, requiring ten such samples. Alleles includes zero-support samples
+in its denominators. Variants contains observed nonreference lengths.
+Use the Summary sheet for decision rules. These exploratory thresholds
+are uncalibrated. A failed directional check warrants review. Matched
+normal samples and independent confirmation are needed to establish origin.
+
+Population matching uses single-mapping pure repeat indels within the run
+with the same length change. A missing frequency in this historical common
+variant subset cannot establish rarity or absence. AF and read VAF have
+different denominators.
+
+The cohort depth threshold follows both comparison branches. The model
+combines the expanded catalogue and directional checks of main-task with
+same-tissue beta-binomial background modeling inspired by main-task-dmytro.
+For each observed length, fit leave-one-out moments using peers at depth
+>=30 including zero counts. For peer medians below 10%, remove high outliers
+above median + max(3 percentage points, 5 scaled MADs) or above 25%.
+Require ten remaining peers. Test depth >=100, support >=5. Apply BH at
+0.01 to the family of cohort-observed lengths per locus across samples
+at depth >=100, padding skipped tests with p=1. These plug-in estimates
+are exploratory and do not establish calibrated clinical false discovery rates.
+
+SampleQC measures outliers per eligible site, including direction failures.
+Review records candidate status independently of sample-level and Q20 warnings.
+Inspect both before interpreting any candidate. Q20 selection can preferentially
+exclude indels. The orientation-specific medians use positive directional depth.
+Use regions.tsv, variants.tsv, review.tsv and qc.tsv for machine-readable outputs.
+
+After analysis, run `python src/main.py --compare` with Git objects d850eb8
+and 2f6ff00 available locally. The comparison directory contains regions.tsv
+and candidates.tsv. Join candidate calls by sample, chromosome, hg19 start and
+signed change. Candidate comparison covers calls from any of the three methods.
+Rank correlations use the complete-case intersection of all three rankings.
+
+### Main task notebook
+
+Open [the executed Ukrainian notebook](notebooks/main.ipynb) to explore
+coverage, cohort instability, read lengths, tissue differences, outliers
+and agreement across implementations. The [ten PNGs](results/figures/main)
+and [aggregate tables](results/main_summary) are included.
+
+![Cohort ranking](results/figures/main/03_ranking.png)
+
+With the project environment active, run the notebook in a Python 3 kernel
+from the repository root or notebooks directory. For a headless run use
+`python -m nbconvert --to notebook --execute --inplace notebooks/main.ipynb`.
+The default run reads aggregate tables only. To rebuild them from local
+analysis outputs, run both main commands above and set REFRESH to True
+in the first code cell. Restore False for distribution.
