@@ -1,6 +1,12 @@
 .venv/
-data/raw
-results/bam/
+.idea/
+__pycache__/
+.DS_Store
+data/
+*.fastq
+*.fasta
 *.bam
-*.bai
-*.fastq.gz
+*.sam
+*.zip
+
+results/validation/*.log
