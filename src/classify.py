@@ -15,8 +15,8 @@
    При фоні ≥ max_bg_rate виклики ненадійні -> uncertain.
 2. p-value — ймовірність отримати стільки alt-ридів при фоновому шумі; q-value — BH по всіх тестах.
 3. Справжній варіант має бути значущим на обох ланцюгах окремо (проти фону свого ланцюга).
-   Strand bias → шум, якщо за достатньої глибини один ланцюг не значущий, або VAF ланцюгів
-   відрізняються більш ніж у 1/sb_min_ratio раза і ця різниця значуща (Fisher).
+   Strand bias → шум, якщо за достатньої глибини один ланцюг не значущий. Якщо обидва значущі,
+   але VAF ланцюгів відрізняються більш ніж у 1/sb_min_ratio раза (Fisher) → uncertain.
 4. Справжній сигнал розкладається за VAF:
    ≥ germline_hom_min → germline_hom; у germline_het → germline_het;
    пухлина з VAF ≥ somatic_min_vaf поза germline-діапазонами → somatic;
@@ -110,6 +110,9 @@ def classify_row(r, c: dict, paired_blood: dict) -> tuple[str, str]:
     if r.strand_bias:
         return "noise", (f"strand bias: VAF fwd {r.vaf_fwd:.3f} / rev {r.vaf_rev:.3f}, "
                          f"не підтверджено на обох ланцюгах ({bg_txt})")
+    if r.strand_imbalance:
+        return "uncertain", (f"значущий на обох ланцюгах, але VAF fwd {r.vaf_fwd:.3f} / rev {r.vaf_rev:.3f} "
+                             f"відрізняються > {1 / c['sb_min_ratio']:.0f}× ({bg_txt})")
     if r.bg_p >= c["max_bg_rate"]:
         return "uncertain", f"VAF {r.vaf:.3f} вище фону, але фон позиції {r.bg_p:.2f} ≥ {c['max_bg_rate']}: виклик ненадійний"
     if not r.both_strands:
@@ -144,23 +147,19 @@ def classify_row(r, c: dict, paired_blood: dict) -> tuple[str, str]:
 
 
 def population_annotation(main_dir) -> pd.DataFrame:
-    """Максимальна частота gnomAD і rsID для (гомополімер, зсув) з popfreq.py, якщо він запускався."""
+    """Для (гомополімер, зсув): частота gnomAD r2.1 (екзоми+геноми), rsID і ClinVar з popfreq.py."""
     path = main_dir / "hp_population_variants.tsv"
     cols = ["hp_id", "bin", "pop_freq", "rsids", "clinical_significance"]
     if not path.exists():
         return pd.DataFrame(columns=cols)
     pv = pd.read_csv(path, sep="\t")
-    if pv.empty:
-        return pd.DataFrame(columns=cols)
-    g = pv.groupby(["hp_id", "bin"])
-    return pd.DataFrame(
-        {
-            "pop_freq": g.gnomad_af.max(),
-            "rsids": g.rsid.apply(lambda x: ",".join(sorted(set(x)))),
-            "clinical_significance": g.clinical_significance.apply(
-                lambda x: ",".join(sorted({c for v in x for c in str(v).split(",") if c not in (".", "nan")})) or "."),
-        }
-    ).reset_index()
+    gn = pv[pv.source == "gnomAD_r2.1"].groupby(["hp_id", "bin"]).af.max().rename("pop_freq")
+    db = pv[pv.source == "dbSNP"].groupby(["hp_id", "bin"])
+    rs = db.variant_id.apply(lambda x: ",".join(sorted(set(x)))).rename("rsids")
+    clin = db.clinical_significance.apply(
+        lambda x: ",".join(sorted({c for v in x for c in str(v).split(",") if c not in (".", "nan")})) or "."
+    ).rename("clinical_significance")
+    return pd.concat([gn, rs, clin], axis=1).reset_index()
 
 
 def load_pairs(cfg: dict) -> dict:
@@ -205,10 +204,13 @@ def main() -> None:
     vmin = df[["vaf_fwd", "vaf_rev"]].min(axis=1)
     vmax = df[["vaf_fwd", "vaf_rev"]].max(axis=1)
     lopsided = fwd_ok & rev_ok & (vmin < c["sb_min_ratio"] * vmax) & (df.strand_fisher_p < c["sb_fisher_p"])
-    df["strand_bias"] = (fwd_ok & ~fwd_sig) | (rev_ok & ~rev_sig) | lopsided
+    df["strand_bias"] = (fwd_ok & ~fwd_sig) | (rev_ok & ~rev_sig)
     df["both_strands"] = fwd_ok & rev_ok & fwd_sig & rev_sig
+    # Значущий на кожному ланцюгу, але VAF ланцюгів різняться > 1/sb_min_ratio раза: не шум, але й
+    # не чистий варіант (напр. NOTCH1 G4 ins1 у B340: 42% fwd / 10% rev при фоні 1.5%) -> uncertain.
+    df["strand_imbalance"] = df.both_strands & lopsided
 
-    real = cand & df.both_strands & ~df.strand_bias
+    real = cand & df.both_strands & ~df.strand_bias & ~df.strand_imbalance
     carriers = df[real & (df.vaf >= c["germline_het"][0])].groupby(["hp_id", "bin", "group"]).size().unstack(fill_value=0)
     carriers = carriers.reindex(columns=["blood", "tumor"], fill_value=0).add_prefix("n_carriers_").reset_index()
     df = df.merge(carriers, on=["hp_id", "bin"], how="left")
@@ -246,7 +248,7 @@ def main() -> None:
     cols = ["sample", "group", "hp_id", "gene", "chrom", "pos", "ref", "alt_allele", "base", "length", "change_label",
             "depth", "alt", "vaf", "depth_fwd", "alt_fwd", "vaf_fwd", "depth_rev", "alt_rev", "vaf_rev",
             "bg_p", "bg_rho", "bg_n", "noisy_position", "systematic", "p_value", "q_value", "p_fwd", "p_rev", "strand_fisher_p",
-            "strand_bias", "both_strands", "n_carriers_blood", "n_carriers_tumor", "pop_freq", "rsids",
+            "strand_bias", "strand_imbalance", "both_strands", "n_carriers_blood", "n_carriers_tumor", "pop_freq", "rsids",
             "clinical_significance", "in_primer", "class", "reason"]
     out = out[cols].rename(columns={"alt": "alt_reads", "change_label": "change"})
     order = {"somatic": 0, "germline_hom": 1, "germline_het": 2, "uncertain": 3, "noise": 4, "low_depth": 5}

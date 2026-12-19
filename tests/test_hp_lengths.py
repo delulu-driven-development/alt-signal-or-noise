@@ -81,3 +81,17 @@ def test_substitution_at_run_start_is_not_a_deletion():
     ok = read(ref, f"{len(ref)}M")
     ok.mapping_quality = 60
     assert observe_read(ok, hp, 10) == "0"
+
+
+def test_soft_clipped_tail_is_not_a_right_anchor():
+    """Рид закінчується всередині серії, а далі — soft-clip хвіст, що випадково схожий на правий якір."""
+    from hp_lengths import observe_read
+
+    hp = {"start": 7, "end": 13, "base": "A", "length": 6, "left": REF[5:7], "right": REF[13:15]}
+    seq = REF[:12] + "GT" + "ACGTAC"  # 5 A, потім "GT" == правий якір, але це вже кліп
+    r = read(seq, "12M8S")
+    r.mapping_quality = 60
+    assert observe_read(r, hp, 10) is None
+    full = read(REF, f"{len(REF)}M")
+    full.mapping_quality = 60
+    assert observe_read(full, hp, 10) == "0"

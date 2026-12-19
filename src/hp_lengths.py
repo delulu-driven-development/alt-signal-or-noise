@@ -8,8 +8,9 @@
 3. Від наступної бази рахуємо, скільки разів поспіль іде нуклеотид гомополімера — це довжина L.
 4. Наступні `anchor_len` баз рида мають збігатися з hg19 одразу після гомополімера (правий якір).
    Якщо ні (заміна, складна подія) — рид іде в `n_other`. Якщо рид закінчився раніше — не рахується.
-5. Перевірка узгодженості: позиція правого якоря має збігатися з тією, куди вирівнювач поставив
-   першу базу після гомополімера; інакше заміна в серії маскується під індел -> `n_other`.
+5. Обидва якорі мають бути вирівняні (не soft-clip), а кінець серії — збігатися з позицією, куди
+   вирівнювач поставив першу базу після гомополімера; інакше заміна в серії маскується під індел
+   -> `n_other`.
 
 Вихід results/main/hp_metrics.tsv: один рядок на (зразок, гомополімер):
 depth = n_m2 + n_m1 + n_0 + n_p1 + n_p2 (риди з обома якорями), окремо по ланцюгах (_fwd / _rev).
@@ -74,8 +75,14 @@ def observe_read(read: pysam.AlignedSegment, hp: dict, min_mapq: int) -> str | N
     """Бін зміни довжини ("m1", "0", ...), "other" або None, якщо рид не рахується."""
     if read.is_unmapped or read.is_secondary or read.is_supplementary or read.mapping_quality < min_mapq:
         return None
+    a = len(hp["left"])
     q = query_pos_at(read, hp["start"] - 1)
-    if q is None:
+    q_right = query_pos_at(read, hp["end"])
+    # Обидва якорі мають бути вирівняні на hg19, а не лежати в soft-clip. Інакше рид, що
+    # закінчується на межі амплікона (праймер обрізано), «знаходить» правий якір у хвості:
+    # PIK3CA T6 на краю давав 48% хибних делецій замість 13%.
+    if (q is None or q_right is None or query_pos_at(read, hp["start"] - a) is None
+            or query_pos_at(read, hp["end"] + a - 1) is None):
         return None
     res = measure_run(read.query_sequence, q, hp["base"], hp["left"], hp["right"])
     if res is None or res == "other":
@@ -83,8 +90,7 @@ def observe_read(read: pysam.AlignedSegment, hp: dict, min_mapq: int) -> str | N
     # Кінець серії в риді має збігатися з тим, куди вирівнювач поставив першу базу після
     # гомополімера. Інакше це заміна, а не індел (FGFR3 S249C: CCCC -> GCCC дає L=0
     # і випадковий збіг правого якоря "GC").
-    q_right = query_pos_at(read, hp["end"])
-    if q_right is not None and q_right != q + 1 + res:
+    if q_right != q + 1 + res:
         return "other"
     return length_bin(res - hp["length"])
 

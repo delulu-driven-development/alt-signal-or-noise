@@ -2,6 +2,7 @@
 #
 #   make all                 # усе, дані в data/ (git lfs pull + gzip -dk data/hg19.fasta.gz)
 #   make all DATA=data/raw   # інша папка з hg19.fasta, tumor/, blood/, BED-файлами
+#   make ml                  # бонус: модель шуму (results/ml)
 #   make figures notebooks   # PNG у results/figures, виконані нотбуки в notebooks/
 #   make test
 #
@@ -18,7 +19,7 @@ MMI     := $(REF).sr.mmi
 CATALOG := results/warmup/homopolymers.tsv
 CONFIG  := config/config.yaml
 
-.PHONY: all warmup index align coverage metrics cohort popfreq classify figures notebooks test clean-main
+.PHONY: all warmup index align coverage metrics cohort popfreq classify ml figures notebooks test clean-main
 
 all: coverage cohort classify
 
@@ -57,12 +58,20 @@ classify: $(MAIN)/variants_classified.tsv
 $(MAIN)/variants_classified.tsv: $(MAIN)/hp_metrics.tsv $(MAIN)/hp_population_variants.tsv src/classify.py $(CONFIG)
 	$(PY) src/classify.py
 
-figures: $(MAIN)/variants_classified.tsv $(MAIN)/cohort_ranking.tsv src/figures.py
+ml: results/ml/noise_model.txt
+results/ml/hp_metrics_ml.tsv: $(MAIN)/align_qc.tsv src/ml_counts.py src/ml_features.py
+	$(PY) src/ml_counts.py
+results/ml/noise_model.txt: results/ml/hp_metrics_ml.tsv $(MAIN)/variants_classified.tsv $(MAIN)/hp_metrics.tsv \
+                            src/ml_features.py src/ml_baseline.py src/ml_train.py $(CONFIG)
+	$(PY) src/ml_train.py
+	$(PY) src/ml_predict.py --bed $(DATA)/OncoPanel_Hotspot_210_Designed.bed -o results/ml/panel_predictions.tsv
+
+figures: $(MAIN)/variants_classified.tsv $(MAIN)/cohort_ranking.tsv results/ml/noise_model.txt src/figures.py
 	$(PY) src/figures.py
 
 # Виконує нотбуки на готових таблицях (results/warmup, results/main) і зберігає виводи в них.
 notebooks: figures
-	$(PY) -m jupyter nbconvert --to notebook --execute --inplace notebooks/01_warmup.ipynb notebooks/02_main_task.ipynb
+	$(PY) -m jupyter nbconvert --to notebook --execute --inplace notebooks/01_warmup.ipynb notebooks/02_main_task.ipynb notebooks/03_ml.ipynb
 
 test:
 	$(PY) -m pytest -q tests

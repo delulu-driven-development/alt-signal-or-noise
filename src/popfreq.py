@@ -1,18 +1,22 @@
-"""F8 · Відомі варіанти dbSNP і частоти gnomAD для гомополімерів панелі (Ensembl REST, GRCh37).
+"""F8 · Популяційні частоти змін довжини гомополімерів панелі (GRCh37).
 
     python src/popfreq.py
 
-Запитуються лише координати гомополімерів каталогу (публічна панель), не варіанти пацієнтів.
-Для кожного варіанта dbSNP, що перекриває гомополімер (± якорна база), визначаємо, чи це
-зміна довжини серії (вставка/делеція лише баз гомополімера), і на скільки.
-Частота — gnomAD exomes (gnomADe:ALL) для цього алеля.
+Два джерела, запитуються лише координати гомополімерів каталогу (публічна панель), не дані пацієнтів:
+- gnomAD v2.1 (екзоми + геноми, GraphQL API) — частота алеля. Геноми потрібні: найнестабільніші
+  гомополімери інтронні (ERBB4 A14, NPM1 T13), і в екзомах їх немає, а там є поширені поліморфізми
+  (ERBB4 A13 AF 0.44, NPM1 T12 AF 0.25). Вікна запитів — як у src/analysis/annotate_popfreq.py
+  гілки main-task, тому кеш results/main/gnomad_cache/ спільний з нею.
+- Ensembl REST (dbSNP) — rsID і клінічна значущість (ClinVar).
 
-Вихід: results/main/hp_population_variants.tsv (його використовує classify.py).
-Сирі відповіді кешуються в results/main/ensembl_cache.json — повторний запуск працює без мережі.
+Вихід: results/main/hp_population_variants.tsv (його використовує classify.py):
+  hp_id, gene, source, variant_id, delta, bin, af, ac, an, clinical_significance.
+Сирі відповіді кешуються — повторний запуск працює без мережі.
 """
 
 import json
 import time
+import urllib.error
 import urllib.request
 
 import pandas as pd
@@ -20,6 +24,10 @@ import pandas as pd
 from common import load_catalog, load_config, out_dir, write_tsv
 
 SERVER = "https://grch37.rest.ensembl.org"
+GNOMAD_API = "https://gnomad.broadinstitute.org/api"
+GNOMAD_QUERY = """{ region(chrom: "%s", start: %d, stop: %d, reference_genome: GRCh37) {
+  variants(dataset: gnomad_r2_1) { variant_id pos ref alt
+    exome { ac an } genome { ac an } } } }"""
 HEADERS = {"Content-Type": "application/json", "Accept": "application/json"}
 
 
@@ -99,40 +107,92 @@ def gnomad_af(var: dict, allele: str) -> float | None:
     return None
 
 
+def gnomad_windows(cat: pd.DataFrame, pad: int = 5, gap: int = 150) -> list:
+    """Групує гомополімери у вікна запиту (як у main-task, щоб кеш збігався)."""
+    wins = []
+    for r in cat.sort_values(["chrom", "start"]).itertuples():
+        s, e = int(r.start) - pad, int(r.end) + pad
+        if wins and wins[-1][0] == r.chrom and s - wins[-1][2] <= gap:
+            wins[-1][2] = max(wins[-1][2], e)
+            wins[-1][3].append(r)
+        else:
+            wins.append([r.chrom, s, e, [r]])
+    return wins
+
+
+def gnomad_fetch(chrom: str, start: int, stop: int, cache_dir) -> list[dict]:
+    path = cache_dir / f"{chrom}_{start}_{stop}.json"
+    if path.exists():
+        return json.loads(path.read_text())
+    body = json.dumps({"query": GNOMAD_QUERY % (chrom.removeprefix("chr"), start, stop)}).encode()
+    for attempt in range(6):
+        try:
+            req = urllib.request.Request(GNOMAD_API, data=body, headers={"Content-Type": "application/json"})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                data = json.load(r)
+            if data.get("errors"):
+                raise RuntimeError(data["errors"])
+            variants = data["data"]["region"]["variants"]
+            cache_dir.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(variants))
+            time.sleep(0.5)
+            return variants
+        except (urllib.error.URLError, TimeoutError) as e:
+            print(f"  gnomAD {chrom}:{start}-{stop}: {e}; повтор", flush=True)
+            time.sleep(5 * (attempt + 1))
+    raise RuntimeError(f"gnomAD не відповів для {chrom}:{start}-{stop}")
+
+
+def gnomad_rows(cat: pd.DataFrame, cache_dir) -> list[dict]:
+    """gnomAD нормалізує індели вліво: POS (1-based) = база перед гомополімером = 0-based start."""
+    rows = []
+    for chrom, s, e, hps in gnomad_windows(cat):
+        for v in gnomad_fetch(chrom, s, e, cache_dir):
+            for r in hps:
+                if v["pos"] != r.start:
+                    continue
+                delta = length_change(v["ref"], v["alt"], r.base)
+                if delta is None:
+                    continue
+                ac = sum((v[k] or {}).get("ac", 0) for k in ("exome", "genome"))
+                an = sum((v[k] or {}).get("an", 0) for k in ("exome", "genome"))
+                rows.append({"hp_id": r.hp_id, "gene": r.gene, "source": "gnomAD_r2.1", "variant_id": v["variant_id"],
+                             "delta": delta, "af": ac / an if an else None, "ac": ac, "an": an,
+                             "clinical_significance": "."})
+    return rows
+
+
 def main() -> None:
     cfg = load_config()
     main_dir = out_dir(cfg, "main_dir")
     cat = load_catalog(cfg)
-    cache = fetch(cat, main_dir / "ensembl_cache.json")
+    # gnomAD — по всіх 448 серіях (як у main-task), щоб вікна і кеш збігалися.
+    cfg_all = {**cfg, "counting": {**cfg["counting"], "include_additional": True}}
+    rows = gnomad_rows(load_catalog(cfg_all), main_dir / "gnomad_cache")
+    rows = [r for r in rows if r["hp_id"] in set(cat.hp_id)]
 
-    rows = []
+    cache = fetch(cat, main_dir / "ensembl_cache.json")
     for r in cat.itertuples():
         for v in cache["overlap"].get(r.hp_id, []):
             alleles = v["alleles"]
-            ref = alleles[0]
             for alt in alleles[1:]:
-                delta = length_change(ref, alt, r.base)
+                delta = length_change(alleles[0], alt, r.base)
                 if delta is None:
                     continue
-                info = cache["variation"].get(v["id"], {})
-                rows.append(
-                    {
-                        "hp_id": r.hp_id,
-                        "gene": r.gene,
-                        "rsid": v["id"],
-                        "ref_allele": ref,
-                        "alt_allele": alt,
-                        "delta": delta,
-                        "bin": {-1: "m1", 1: "p1"}.get(delta, "m2" if delta < 0 else "p2"),
-                        "gnomad_af": gnomad_af(info, alt),
-                        "clinical_significance": ",".join(v.get("clinical_significance") or []) or ".",
-                    }
-                )
+                rows.append({"hp_id": r.hp_id, "gene": r.gene, "source": "dbSNP", "variant_id": v["id"],
+                             "delta": delta, "af": gnomad_af(cache["variation"].get(v["id"], {}), alt),
+                             "ac": None, "an": None,
+                             "clinical_significance": ",".join(v.get("clinical_significance") or []) or "."})
     df = pd.DataFrame(rows)
+    df["bin"] = df.delta.map(lambda d: {-1: "m1", 1: "p1"}.get(d, "m2" if d < 0 else "p2"))
     write_tsv(df, main_dir / "hp_population_variants.tsv")
-    n_hp = df.hp_id.nunique() if len(df) else 0
-    print(f"Гомополімерів з відомими індел-варіантами dbSNP: {n_hp} з {len(cat)}; "
-          f"з частотою gnomAD ≥ 1%: {int((df.gnomad_af >= 0.01).sum()) if len(df) else 0}")
+    g = df[df.source == "gnomAD_r2.1"]
+    common = g[g.af >= 0.01].sort_values("af", ascending=False)
+    print(f"gnomAD r2.1: {len(g)} змін довжини у {g.hp_id.nunique()} гомополімерах, AF ≥ 1%: {len(common)}")
+    for r in common.itertuples():
+        print(f"  {r.hp_id:<30} {r.delta:+d}  AF={r.af:.3f}")
+    d = df[df.source == "dbSNP"]
+    print(f"dbSNP: {d.variant_id.nunique()} варіантів у {d.hp_id.nunique()} гомополімерах")
 
 
 if __name__ == "__main__":
