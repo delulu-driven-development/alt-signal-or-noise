@@ -1,0 +1,8 @@
+classification	count
+below_vaf_threshold	13
+germline_het_candidate	1
+low_depth	2972
+noise	54038
+somatic_candidate	3
+uncertain	21
+uncertain_tumor_signal	35
