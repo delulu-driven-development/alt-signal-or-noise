@@ -7,7 +7,6 @@
   classification.tsv       per allele: final-class counts and the strongest call
   candidate_evidence.tsv   selected candidates with exact-flank, alignment and Q20 evidence
   final_classes.tsv        observation counts by tissue, final class and confidence
-  presentation.pdf         slides built from these tables
   README.md                what each file contains
 
 Aggregate tables and abbreviated candidate labels only. The build fails if a file contains FASTQ sample identifiers.
@@ -106,7 +105,6 @@ def readme(regions, classes):
         "| classification.tsv | Per allele: counts of `final_noise`, `final_germline`, `final_somatic`, `final_unresolved` and the strongest call with its confidence. |",
         "| candidate_evidence.tsv | Selected candidates with exact-flank VAF, alignment VAF, Q20 support, background, q-value, final class, confidence and main limitation. |",
         "| final_classes.tsv | Observation counts by tissue × final class × confidence. |",
-        "| presentation.pdf | Slides for the defence. |",
         "",
         "Region categories (primary loci): " + ", ".join(f"{k} {v}" for k, v in cats.items()) + ".",
         "Final classes (observations): " + ", ".join(f"{k} {int(v)}" for k, v in cls.items()) + ".",
@@ -175,7 +173,6 @@ def summary_block():
         "| [results/submission/regions.tsv](results/submission/regions.tsv) | Cohort statistics, rank, bootstrap CI and reliability category per locus |",
         "| [results/submission/classification.tsv](results/submission/classification.tsv) | Final-class counts and strongest call per allele |",
         "| [results/submission/candidate_evidence.tsv](results/submission/candidate_evidence.tsv) | Evidence for selected candidates |",
-        "| [results/submission/presentation.pdf](results/submission/presentation.pdf) | Slides for the defence |",
         "| [notebooks/](notebooks/) | 01 warm-up · 02 main analysis · 03 machine learning (executed) |",
         "",
         "### Top-10 unstable homopolymers",
@@ -242,9 +239,6 @@ def main():
     for name, src in FILES.items():
         copyfile(src, OUT / name)
     validate_submission(OUT)
-    from src.presentation import build
-
-    build()
     regions = pd.read_table(OUT / "regions.tsv")
     classes = pd.read_table(OUT / "final_classes.tsv")
     (OUT / "README.md").write_text(readme(regions, classes))
