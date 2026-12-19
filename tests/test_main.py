@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 import numpy as np
 import pandas as pd
 
-from src import main as m
+from src import annotations, cohort, counting, inputs, screening
 
 
 class Counting(unittest.TestCase):
@@ -15,10 +15,10 @@ class Counting(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             file = Path(tmp) / "synthetic.fastq"
             file.write_text("".join(f"@read\n{seq}\n+\n{q}\n" for seq, q in reads))
-            return m.count(file)[1]
+            return counting.count(file)[1]
 
     def test_each_direction_and_length(self):
-        for options in m.patterns.values():
+        for options in counting.panel().matcher.values():
             for i, d, b, l, r in options:
                 if i:
                     continue
@@ -30,7 +30,7 @@ class Counting(unittest.TestCase):
                     self.assertEqual(counts[i, d + 4, n], 1)
 
     def test_quality_and_duplicate_hits(self):
-        i, d, b, l, r = next(iter(m.patterns.values()))[0]
+        i, d, b, l, r = next(iter(counting.panel().matcher.values()))[0]
         seq = (l + b * 6 + r) * 2
         c = self.run_reads([(seq, "!" * len(seq))])
         self.assertEqual(c[i, d, 6], 1)
@@ -49,11 +49,11 @@ class Statistics(unittest.TestCase):
     def test_leave_one_out_and_minimum(self):
         x = np.r_[np.repeat(0.04, 10), 0.8]
         n = np.full(11, 250)
-        k, p, rho = m.background(x, n, np.arange(11) < 10)
+        k, p, rho = screening.background(x, n, np.arange(11) < 10)
         self.assertEqual(k, 10)
         self.assertAlmostEqual(p, 0.04, places=3)
         self.assertGreater(rho, 0)
-        self.assertTrue(np.isnan(m.background(x, n, np.arange(11) < 9)[1]))
+        self.assertTrue(np.isnan(screening.background(x, n, np.arange(11) < 9)[1]))
 
     def test_qc_and_calls(self):
         base = {
@@ -91,7 +91,7 @@ class Statistics(unittest.TestCase):
                 for a, b, kw in cases
             ]
         )
-        m.classify(frame, 100)
+        screening.classify(frame, 100)
         self.assertEqual(
             frame.classification.tolist(),
             [
@@ -125,7 +125,7 @@ class Statistics(unittest.TestCase):
             "vaf": 0.028,
         }
         frame = pd.DataFrame([row])
-        m.classify(frame, 10)
+        screening.classify(frame, 10)
         self.assertAlmostEqual(
             frame.q_value.iloc[0], min(1.0, 10 * frame.p_value.iloc[0])
         )
@@ -133,7 +133,7 @@ class Statistics(unittest.TestCase):
 
 class Deliverables(unittest.TestCase):
     def test_bed_alleles(self):
-        folder = m.root / "results/main_summary"
+        folder = inputs.root / "results/main_summary"
         alleles = pd.read_table(folder / "alleles.tsv").set_index("allele_id")
         seen = set()
         for line in (folder / "hotspots.bed").read_text().splitlines()[1:]:
@@ -156,7 +156,7 @@ class Deliverables(unittest.TestCase):
         )
 
     def test_cohort(self):
-        folder = m.root / "results/main_summary"
+        folder = inputs.root / "results/main_summary"
         r = pd.read_table(folder / "regions.tsv")
         self.assertEqual(len(r), 448)
         self.assertEqual(len(pd.read_table(folder / "amplicons.tsv")), 210)
@@ -172,24 +172,26 @@ class Deliverables(unittest.TestCase):
 
 class AuditRegression(unittest.TestCase):
     def test_peer_exclusion(self):
-        mask = m.peer_mask(
+        mask = screening.peer_mask(
             np.array([True, True, False, True]), np.array([100, 30, 100, 29]), 0
         )
         np.testing.assert_array_equal(mask, [False, True, False, False])
 
     def test_denominator(self):
-        self.assertEqual(m.primary_depth({(1, d, 5): d + 1 for d in range(6)}, 1), 3)
+        self.assertEqual(
+            counting.primary_depth({(1, d, 5): d + 1 for d in range(6)}, 1), 3
+        )
 
     def test_missing_inputs(self):
         with self.assertRaises(ValueError):
-            m.check_inputs(m.files[:-1])
+            inputs.check_inputs(inputs.fastq_files()[:-1])
 
     def test_suppression(self):
         for n in (0, 1, 6, 9, 10):
             frame = pd.DataFrame(
                 {"id": [1] * 10, "nonref_fraction": [0.2] * n + [np.nan] * (10 - n)}
             )
-            count, value = m.tissue_summary(frame, ["id"])
+            count, value = cohort.tissue_summary(frame, ["id"])
             self.assertEqual(count.iloc[0], n)
             self.assertEqual(pd.isna(value.iloc[0]), n < 10)
 
@@ -216,7 +218,7 @@ class AuditRegression(unittest.TestCase):
                 }
             )
         df = pd.DataFrame(rows)
-        m.classify(df, 4)
+        screening.classify(df, 4)
         self.assertEqual(
             df.classification.tolist(),
             [
@@ -228,16 +230,16 @@ class AuditRegression(unittest.TestCase):
         )
 
     def test_population(self):
-        self.assertEqual(m.normalize_alt("-"), "")
-        self.assertEqual(m.normalize_alt("A"), "A")
-        tab = pd.read_table(m.root / "results/main_summary/alleles.tsv")
+        self.assertEqual(annotations.normalize_alt("-"), "")
+        self.assertEqual(annotations.normalize_alt("A"), "A")
+        tab = pd.read_table(inputs.root / "results/main_summary/alleles.tsv")
         conflict = tab[(tab.delta == 2) & (tab.population_af > 0.97)]
         self.assertEqual(set(conflict.gene), {"ERBB4", "NPM1"})
         self.assertTrue(conflict.af_conflict.all())
         np.testing.assert_allclose(conflict.combined_af, conflict.ac / conflict.an)
 
     def test_public_summary(self):
-        path = m.root / "results/main_summary"
+        path = inputs.root / "results/main_summary"
         r = pd.read_table(path / "regions.tsv")
         self.assertEqual(r.ambiguous9.sum(), 113)
         self.assertFalse(r.loc[r.panel_set == "boundary", "primary_rank"].notna().any())
@@ -247,3 +249,44 @@ class AuditRegression(unittest.TestCase):
                 h.loc[h[t + "_n"] < 10, [t, t + "50", t + "90"]].isna().all().all()
             )
         self.assertTrue(r.loc[r.q20_n < 10, "q20_median"].isna().all())
+
+
+class PipelineChecks(unittest.TestCase):
+    def test_duplicate_sample_across_tissues(self):
+        files = [Path("blood") / f"{i}.fastq" for i in range(29)]
+        files.extend(Path("tumor") / f"{i}.fastq" for i in range(28, 66))
+        with self.assertRaisesRegex(ValueError, "distinct"):
+            inputs.check_inputs(files)
+
+    def test_incomplete_annotation_schema(self):
+        from unittest.mock import patch
+
+        with TemporaryDirectory() as tmp, patch.object(annotations, "root", Path(tmp)):
+            folder = Path(tmp) / "results/main_summary"
+            folder.mkdir(parents=True)
+            (folder / "ucsc_panel.tsv").write_text("chrom\nchr1\n")
+            with self.assertRaisesRegex(ValueError, "ucsc_panel"):
+                annotations.load_annotations()
+
+    def test_failed_export_preserves_previous_report(self):
+        from unittest.mock import patch
+
+        from src.report import publish
+
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp) / "main"
+            out.mkdir()
+            previous = out / "samples.tsv"
+            previous.write_text("previous")
+
+            def fail(*args):
+                (args[-1] / "samples.tsv").write_text("partial")
+                raise RuntimeError("Excel failed")
+
+            with (
+                patch("src.report.report", side_effect=fail),
+                self.assertRaisesRegex(RuntimeError, "Excel failed"),
+            ):
+                publish(None, [], [], [], out)
+            self.assertEqual(previous.read_text(), "previous")
+            self.assertEqual(list(out.parent.iterdir()), [out])

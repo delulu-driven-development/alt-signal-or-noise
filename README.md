@@ -1,4 +1,5 @@
 <!-- ALT-WARMUP-START -->
+
 # ALT — Homopolymer Panel Analysis
 
 Winter Omics Hackathon 2026
@@ -26,7 +27,6 @@ gzip -dk data/hg19.fasta.gz
 Skip decompression if data/hg19.fasta is already present.
 Keep the human sequencing data in private storage.
 
-
 - Reference genome: hg19
 - Targeted panel: 210 amplicons
 - Unique covered bases: 24,602
@@ -47,32 +47,32 @@ dense ranking. Ties are ordered by chromosome and position.
 
 ### Results
 
-| Metric | Value |
-|---|---:|
-| Amplicons | 210 |
-| Covered bases | 24,602 |
-| Homopolymers | 430 |
-| Amplicons containing homopolymers | 191 |
-| Chromosomes represented | 20 |
-| Distinct gene labels | 50 |
-| Minimum length | 4 |
-| Maximum length | 14 |
-| Mean length | 4.49 |
-| Median length | 4 |
-| Boundary observations | 13 |
-| Runs continuing outside panel | 4 |
+| Metric                            |  Value |
+| --------------------------------- | -----: |
+| Amplicons                         |    210 |
+| Covered bases                     | 24,602 |
+| Homopolymers                      |    430 |
+| Amplicons containing homopolymers |    191 |
+| Chromosomes represented           |     20 |
+| Distinct gene labels              |     50 |
+| Minimum length                    |      4 |
+| Maximum length                    |     14 |
+| Mean length                       |   4.49 |
+| Median length                     |      4 |
+| Boundary observations             |     13 |
+| Runs continuing outside panel     |      4 |
 
 ### Length distribution
 
 | Length | Count |
-|---:|---:|
-| 4 | 295 |
-| 5 | 95 |
-| 6 | 24 |
-| 7 | 9 |
-| 8 | 5 |
-| 13 | 1 |
-| 14 | 1 |
+| -----: | ----: |
+|      4 |   295 |
+|      5 |    95 |
+|      6 |    24 |
+|      7 |     9 |
+|      8 |     5 |
+|     13 |     1 |
+|     14 |     1 |
 
 ### Boundary handling
 
@@ -106,13 +106,13 @@ validated against GENCODE or RefSeq.
 An alternative implementation using groupby instead
 of regular expressions reproduced all 430 records.
 
-| Validation metric | Result |
-|---|---:|
-| Unique matching records | 430 |
-| Missing records | 0 |
-| Additional records | 0 |
-| Sequence or length mismatches | 0 |
-| Boundary flag mismatches | 0 |
+| Validation metric             | Result |
+| ----------------------------- | -----: |
+| Unique matching records       |    430 |
+| Missing records               |      0 |
+| Additional records            |      0 |
+| Sequence or length mismatches |      0 |
+| Boundary flag mismatches      |      0 |
 
 Both implementations used pyfaidx for reference access.
 The alternative verification therefore establishes
@@ -142,6 +142,7 @@ Ranks are computed separately within each set by full reference length.
 The warm-up characterizes reference sequence features.
 It does not establish sequencing error rates or
 clinical significance.
+
 <!-- ALT-WARMUP-END -->
 
 ## Main problem
@@ -155,43 +156,36 @@ the observed depth matrices) produced at least one BH rejection in 18 of
 does not establish 1% FDR. This experiment does not estimate real cohort
 accuracy. We separate 13 BH hits below 3% VAF as below_vaf_threshold.
 
-* Use primary_rank for the 430 primary runs (421 ranked). rank includes
+- Use primary_rank for the 430 primary runs (421 ranked). rank includes
   boundary overlaps. near_edge_5bp is a distance proxy, not a primer map.
   Tissue medians and P90 are suppressed below ten eligible samples.
-* [Reference audit](results/main_summary/flank_audit.tsv) counts exact 9-base
+- [Reference audit](results/main_summary/flank_audit.tsv) counts exact 9-base
   flank pairs on both orientations of hg19 with variable repeat length,
   including zero. 113 pairs have multiple placements. ambiguous9 describes
   a locus, not a mapping quality. This analysis does not perform full BAM
   adjudication. With the same minimum of ten eligible samples, Q20 retains
   369 loci and just three of the original top 20 remain in the Q20 top 20.
-* The 32 outliers span 31 loci. In the audit, the two PIK3CA deletions
+- The 32 outliers span 31 loci. In the audit, the two PIK3CA deletions
   co-occurred on 20 of 1,176 jointly spanning reads (71 and 121 single
   events, 964 neither). These signals are dependent. MET is quality-sensitive.
-* [AC and AN](results/main_summary/gnomad_counts.tsv) come from the main-task
+- [AC and AN](results/main_summary/gnomad_counts.tsv) come from the archived
   d850eb8 gnomAD cache, exome and genome counts combined. combined_af is
   AC/AN. af_conflict flags absolute differences above 0.10 from UCSC.
   ERBB4 and NPM1 +2 have UCSC frequencies above 97% but combined AF below
   0.22%. Treat flagged records as unresolved. Missing evidence is not zero.
-* The supplementary comparison keeps pooled Dmytro tails separate from
-  exact two-base changes. Do not infer exact tail agreement from missing calls.
 
-**Integration note.** dev reverted the initial merge in 804025b. A routine
-merge may omit inherited files. Use a separate integration branch, restore
-the reverted content there, verify the full tree and confirm that
-`git check-ignore results/main/variants.tsv` succeeds before staging anything.
 Never distribute the full repository as a public artifact. Its history
 includes sequencing inputs. Use access-controlled delivery for sample data.
 
 ### Results for ALT
 
-| Deliverable | Contents |
-|---|---|
-| [Executed notebook](notebooks/main.ipynb) | Ukrainian interpretation, methods, figures and sensitivity checks |
-| [Regions](results/main_summary/regions.tsv) | 448 hg19 intervals, coverage, rank, tissue and direction statistics |
-| [Hotspots BED](results/main_summary/hotspots.bed) | Six-column bedDetail with one row per observed nonreference length |
+| Deliverable                                                    | Contents                                                                 |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [Executed notebook](notebooks/main.ipynb)                      | English interpretation, methods, figures and sensitivity checks          |
+| [Regions](results/main_summary/regions.tsv)                    | 448 hg19 intervals, coverage, rank, tissue and direction statistics      |
+| [Hotspots BED](results/main_summary/hotspots.bed)              | Six-column bedDetail with one row per observed nonreference length       |
 | [Alleles and classification](results/main_summary/alleles.tsv) | Observed changes, pooled VAF, population annotations and counts by class |
-| [Amplicons](results/main_summary/amplicons.tsv) | All 210 intervals sorted by their most unstable ranked overlap |
-| [Method agreement](results/main_summary/agreement.tsv) | Number of methods flagging each candidate, aggregated across samples |
+| [Amplicons](results/main_summary/amplicons.tsv)                | All 210 intervals sorted by their most unstable ranked overlap           |
 
 **Interpretation.** Of 448 runs, 435 had at least 30 spanning reads in ten or
 more samples. ERBB4 A14 and NPM1 T13 led the ranking at 96.0% and 85.4%
@@ -200,17 +194,27 @@ at depth 50, so its rank depends on the coverage threshold. Excluding all
 seven flagged samples preserved the ranking closely (Spearman 0.998 across
 435 loci). A nonreference fraction includes technical and biological effects.
 
-All three analyses flagged one blood PTEN insertion compatible with
+The screen flagged one blood PTEN insertion compatible with
 heterozygosity and three tumor candidates (two PIK3CA deletions and one
 MET insertion). The tumor calls cluster in one sample with 32 outliers,
-26 of which have directional imbalance. On the same 391 loci in 38 tumors,
-this sample ranked first by mean nonreference fraction in all three methods,
-only 0.71–0.78 percentage points above the respective cohort medians.
+26 of which have directional imbalance.
 MET had zero support in 132 Q20 reads. The other three candidates lacked
 sufficient Q20 coverage. These observations warrant follow-up. No somatic
 origin or mismatch repair status is established by this unpaired analysis.
 
 ![Cohort ranking](results/figures/main/03_ranking.png)
+
+### Analysis modules
+
+[main.py](src/main.py) coordinates the following stages.
+
+| Stage | Modules |
+|---|---|
+| Locate inputs and count reads | [inputs](src/inputs.py), [counting](src/counting.py) |
+| Build measurements and classify observed lengths | [observations](src/observations.py), [annotations](src/annotations.py), [screening](src/screening.py) |
+| Rank loci and review candidates | [cohort](src/cohort.py), [review](src/review.py) |
+| Export private tables, BED and Excel | [report](src/report.py), [workbook](src/workbook.py) |
+| Refresh notebook tables | [summary](src/summary.py) |
 
 ### Reproduction
 
@@ -222,9 +226,32 @@ python -m unittest discover -s tests
 python src/main.py
 ```
 
-The main run needs hg19 and the local FASTQ files. The first run downloads
-the public UCSC hg19 snp151Common table (~784 MB compressed) and caches
-panel bins in common.tsv. No sample data are uploaded by the analysis.
+The main run needs data/hg19.fasta and the local FASTQ files. If the
+expanded FASTQs are in data/raw/blood and data/raw/tumor, set
+`export ALT_FASTQ_DIR=data/raw` before running the commands. The analysis
+checks sample names for duplicates, requires 29 blood and 38 tumor files,
+and validates annotation columns before reading the cohort. It uses the
+six matching UCSC hg19 snp151Common
+records in results/main_summary/ucsc_panel.tsv offline. An absent match
+means unknown frequency. Verify the completed core report with
+`(cd results/main && sha256sum -c COMPLETE.sha256)`. This manifest excludes
+optional analyses. A missing manifest or failed checksum means the report
+should not be used.
+
+Run `python -m src.sensitivity` after the main analysis to regenerate
+[Q20 ranks](results/figures/main/09_q20.png) and the
+[null simulation](results/figures/main/10_null.png). With loci sorted by
+chromosome string and start, blood first, five repeats per tissue and
+seed 584, 21 of 140 blocks had BH hits with fitted backgrounds and 1 of
+140 with known parameters. The independent audit above used a separate
+simulation run. Block composition and random draws affect the totals.
+The bands show the 5th–95th percentiles across blocks.
+
+With indexed single-end BAMs in results/bam, run `python -m src.bam_review`
+to produce private results/main/bam_review.tsv. The check joins FASTQ IDs
+to primary alignments and requires exact flanks between mapped endpoints.
+Outside-overlap and unresolved reads are recorded separately. This measures
+concordance on the same reads and cannot establish biological origin.
 
 Keep `results/main/` private. Main.xlsx contains Summary, Regions,
 Amplicons, Review, SampleQC, Alleles, Variants and Samples. The private
@@ -262,11 +289,12 @@ This is local validation on the same reads. Partial reads, interruptions,
 primer overlap, PCR dependence and off-target matches can bias estimates.
 
 Rank regions by median nonreference fraction across samples with depth
->=30, requiring ten such samples. Alleles includes zero-support samples
-in its denominators. Variants contains observed nonreference lengths.
-Use the Summary sheet for decision rules. These exploratory thresholds
-are uncalibrated. A failed directional check warrants review. Matched
-normal samples and independent confirmation are needed to establish origin.
+
+> =30, requiring ten such samples. Alleles includes zero-support samples
+> in its denominators. Variants contains observed nonreference lengths.
+> Use the Summary sheet for decision rules. These exploratory thresholds
+> are uncalibrated. A failed directional check warrants review. Matched
+> normal samples and independent confirmation are needed to establish origin.
 
 Population matching uses single-mapping pure repeat indels within the run
 with the same length change. A missing frequency in this historical common
@@ -274,22 +302,21 @@ variant subset cannot establish rarity or absence. AF and read VAF have
 different denominators.
 
 The [secondary population snapshot](results/main_summary/population_snapshot.tsv)
-contains the variant fields and gnomADe:ALL frequencies from main-task-dmytro
+contains the variant fields and gnomADe:ALL frequencies from the archived table
 at 2f6ff00 (results/main/hp_population_variants.tsv). Require exact run,
 alternate string and interval start. Keep the two sources separate. Only
 62 observed changes have a numeric gnomAD frequency and six have a UCSC
 frequency. Never infer clinical impact from a multiallelic rsID.
 
-The cohort depth threshold follows both comparison branches. The model
-combines the expanded catalogue and directional checks of main-task with
-same-tissue beta-binomial background modeling inspired by main-task-dmytro.
+The screen uses a same-tissue beta-binomial background.
 For each observed length, fit leave-one-out moments using peers at depth
->=30 including zero counts. For peer medians below 10%, remove high outliers
-above median + max(3 percentage points, 5 scaled MADs) or above 25%.
-Require ten remaining peers. Test depth >=100, support >=5. Apply BH at
-0.01 to the family of cohort-observed lengths per locus across samples
-at depth >=100, padding skipped tests with p=1. These plug-in estimates
-are exploratory and do not establish calibrated clinical false discovery rates.
+
+> =30 including zero counts. For peer medians below 10%, remove high outliers
+> above median + max(3 percentage points, 5 scaled MADs) or above 25%.
+> Require ten remaining peers. Test depth >=100, support >=5. Apply BH at
+> 0.01 to the family of cohort-observed lengths per locus across samples
+> at depth >=100, padding skipped tests with p=1. These plug-in estimates
+> are exploratory and do not establish calibrated clinical false discovery rates.
 
 SampleQC measures unique outlier loci per eligible site, including direction failures.
 Review records candidate status independently of sample-level and Q20 warnings.
@@ -304,36 +331,22 @@ below 10%. A tumor candidate additionally needs VAF below 30%, excess ≥3
 percentage points, at least five blood controls, no blood VAF ≥20% and
 no matched frequency ≥1% in either population source.
 
-### Optional comparison
+### Notebooks and figures
 
-If the comparison commits are missing, fetch their branches first.
+Start with [Panel design](notebooks/warmup.ipynb), then open
+[Signal or noise](notebooks/main.ipynb). Both notebooks use the same
+[plotting module](src/figures.py). The default view uses the included
+aggregate tables and requires no individual sample files or Git history.
+
+To rebuild from the private report, run `python src/main.py`, then
+`python -m src.sensitivity`. Set `REFRESH = True` in the first code cell
+of the main notebook and run all cells. Restore the default before sharing.
+To execute both notebooks from the repository root with the included data, run
 
 ```sh
-git fetch origin main-task main-task-dmytro
+python -m nbconvert --to notebook --execute --inplace notebooks/warmup.ipynb notebooks/main.ipynb
 ```
 
-After analysis, run `python src/main.py --compare` with Git objects d850eb8
-and 2f6ff00 available locally. The comparison directory contains regions.tsv
-and candidates.tsv. Join candidate calls by sample, chromosome, hg19 start and
-signed change. Candidate comparison covers calls from any of the three methods.
-Rank correlations use the complete-case intersection of all three rankings.
-
-### Main task notebook
-
-Open [the executed Ukrainian notebook](notebooks/main.ipynb) to explore
-coverage, cohort instability, read lengths, tissue differences, outliers
-and agreement across implementations. The [eleven PNGs](results/figures/main)
-and [aggregate tables](results/main_summary) are included.
-
-![Cohort ranking](results/figures/main/03_ranking.png)
-
-With the project environment active, run the notebook in a Python 3 kernel
-from the repository root or notebooks directory. For a headless run use
-`python -m nbconvert --to notebook --execute --inplace notebooks/main.ipynb`.
-The default run reads aggregate tables only. To rebuild them from local
-analysis outputs, run both main commands above and set REFRESH to True
-in the first code cell. Restore False for distribution. The notebook refreshes the aggregate tables
-and BED only. The two external comparisons use their stored results and the
-same original cohort, so agreement is not independent validation. For ±2
-changes the Dmytro method pools lengths beyond two bases into the same bin.
-The four shared calls all have a one-base change.
+The figures are exported to [warm-up](results/figures/warmup) and
+[main](results/figures/main). The heatmap hides tissue groups with fewer
+than ten eligible samples. A dash indicates insufficient observations.
