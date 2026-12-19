@@ -66,6 +66,7 @@ make test                                       # pytest (python -m pytest -q te
 | `make ml`                | noise model, nested validation, calibration, panel predictions                                   | `results/ml/`                    |
 | `make figures notebooks` | figures and executed notebooks                                                                   | `results/figures/`, `notebooks/` |
 | `make submission`        | jury files, slides, the summary block of this README                                             | `results/submission/`            |
+| `make bio`               | optional biological consequence layer; `make all BIO=0` skips it                                 | `results/bio_annotation/`        |
 | `make all`               | everything above, in dependency order, then the tests                                            |                                  |
 
 A step whose outputs are newer than its inputs is skipped. No external binaries are needed: alignment uses
@@ -374,6 +375,24 @@ including signals seen by one method only.
   `NoiseModel.load().predict_sequence("...")`.
 - **Limits.** One panel and one chemistry; the model explains part of the strand-specific noise of short runs.
   The true flow order and primer sequences (not in the FASTQ) would allow a full flowgram simulation.
+
+## Biological impact (optional layer)
+
+A downstream-only layer (`python -m src.bio_annotation`, off switch in `config/bio_annotation.yaml`) tells
+what each length change would do *if it were real*. It annotates every locus × Ensembl GRCh37 transcript
+(GENCODE 19 gene set) × observed length.
+
+- **Method:** it rebuilds each transcript from hg19 (263/263 complete CDSs identical to Ensembl) and
+  re-translates it. The result agrees with Ensembl VEP in 100 % of 6,337 comparisons where it gives a
+  consequence.
+- **Coverage:** 273 of the 448 runs (61 %) sit in a canonical coding sequence, and every one of them
+  would become a frameshift with ±1 base.
+- **Examples:** the germline PTEN A6 +1 is p.Asn323LysfsTer2, and both PIK3CA somatic calls truncate
+  the protein about 1,000 amino acids early.
+- **Does not change the analysis:** it reads `results/main_summary/` and writes only to
+  `results/bio_annotation/`. The calls, classes and ranks are identical with it on or off.
+
+Details, limitations and the coverage table: [`results/bio_annotation/REPORT.md`](results/bio_annotation/REPORT.md).
 
 ## Limitations
 
