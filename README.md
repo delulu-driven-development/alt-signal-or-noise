@@ -23,10 +23,12 @@ KSE Winter Omics Hackathon · задача від ALT
 ```
 alt-signal-or-noise/
 ├── config/config.yaml         # шляхи та пороги
-├── data/                      # не в git, крім panel.bed
-│   ├── raw/                   # FASTQ
-│   ├── reference/             # hg19.fa + індекси
-│   ├── panel/panel.bed        # 210 ампліконів
+├── data/                      # не в git
+│   ├── raw/                   # вміст BioHackathon_ALT_2026.zip:
+│   │   ├── tumor/, blood/     #   FASTQ
+│   │   ├── hg19.fasta         #   референс (+ .fai, створюється автоматично)
+│   │   ├── OncoPanel_Hotspot_210_Designed.bed           # 210 ампліконів
+│   │   └── hotspot_region_Ion_AmpliSeq_CHPv2_Hotspots.bed  # COSMIC hotspot-и + гени
 │   └── external/              # gnomAD / dbSNP для регіонів панелі
 ├── src/
 │   ├── pipeline/              # align.sh, coverage.py
@@ -37,7 +39,10 @@ alt-signal-or-noise/
 │   └── utils/                 # io.py, genome.py
 ├── results/
 │   ├── bam/                   # не в git
-│   ├── tables/notebook/.gitkeep
+│   ├── tables/                # hp_catalog, hp_metrics, cohort_ranking, variants_classified
+│   ├── models/
+│   └── figures/
+├── tests/
 ├── uv.lock
 └── README.md
 ```
@@ -54,8 +59,8 @@ uv sync
 Індекс референсу будується один раз (~1 год, кілька ГБ RAM):
 
 ```bash
-samtools faidx data/reference/hg19.fa
-bwa index data/reference/hg19.fa
+samtools faidx data/raw/hg19.fasta
+bwa index data/raw/hg19.fasta
 ```
 
 Кроки, для яких вихідний файл уже існує, пропускаються. Щоб перерахувати крок, видаліть його вихідний файл.
@@ -63,10 +68,8 @@ bwa index data/reference/hg19.fa
 Окремі кроки:
 
 ```bash
-# Розминка: каталог гомополімерів
-uv run python -m src.homopolymers.find_hp \
-    --bed data/panel/panel.bed --ref data/reference/hg19.fa \
-    -o results/tables/hp_catalog.tsv
+# Розминка: каталог гомополімерів (шляхи за замовчуванням беруться з config/config.yaml)
+uv run python -m src.homopolymers.find_hp
 
 # Вирівнювання одного зразка
 bash src/pipeline/align.sh data/raw/S1.fastq.gz results/bam/S1.bam
@@ -96,13 +99,31 @@ uv run pytest
 
 | Файл                                     | Зміст                                                                                         |
 | ---------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `results/tables/hp_catalog.tsv`          | `hp_id, chrom, start, end, base, length, gene, amplicon_id, in_primer`                        |
+| `results/tables/hp_catalog.tsv`          | `hp_id, chrom, start, end, locus, base, length, gene, amplicon_id, dist_to_edge, in_primer, hotspot_ids` |
+| `results/tables/hp_catalog.bed`          | той самий каталог у BED6 для IGV / bedtools                                                   |
 | `results/tables/coverage.tsv`            | `sample, amplicon_id, mean_depth`                                                             |
 | `results/tables/hp_metrics.tsv`          | `sample, hp_id, depth, n_m2, n_m1, n_0, n_p1, n_p2, fwd, rev`                                 |
 | `results/tables/cohort_ranking.tsv`      | `hp_id, mean_indel_frac, sd, cv, n_samples, rank`                                             |
 | `results/tables/variants_classified.tsv` | `sample, hp_id, change, depth, alt_reads, vaf, p_value, strand_bias, pop_freq, class, reason` |
 | `results/models/noise_model.pkl`         | модель шуму                                                                                   |
 | `results/figures/*.png`                  | heatmap, розподіли VAF, топ нестабільних регіонів, SHAP                                       |
+
+## Розминка: результат
+
+`find_hp` знаходить **448 гомополімерів довжиною ≥ 4** у 194 з 210 ампліконів (50 генів):
+
+| Довжина | 4 | 5 | 6 | 7 | 8 | 13 | 14 |
+| ------- | - | - | - | - | - | -- | -- |
+| Кількість | 311 | 96 | 25 | 9 | 5 | 1 | 1 |
+
+Найдовші: `ERBB4` poly-A ×14 (chr2:212578380-212578393), `NPM1` poly-T ×13 (chr5:170837514-170837526), далі poly-T ×8 у `PTEN` і `ATM`.
+67 гомополімерів лежать ближче ніж 5 bp до краю амплікона (`in_primer = True`), а 69 перекриваються з відомими COSMIC hotspot-ами (`hotspot_ids`).
+
+Як рахується:
+
+- серія на краю амплікона не обрізається межею BED, бо послідовність береться з запасом `edge_pad`;
+- `dist_to_edge` — відстань до найближчого краю амплікона; від'ємне значення означає, що серія виходить за межі амплікона;
+- ген визначається за перекриттям амплікона з `hotspot_region_Ion_AmpliSeq_CHPv2_Hotspots.bed` (`CHP2_<GENE>_<n>`); кожен з 210 ампліконів отримує рівно один ген.
 
 ## Домовленості
 

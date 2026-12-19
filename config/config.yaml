@@ -1,0 +1,19 @@
+paths:
+  reference: data/raw/hg19.fasta
+  panel_bed: data/raw/OncoPanel_Hotspot_210_Designed.bed
+  hotspots_bed: data/raw/hotspot_region_Ion_AmpliSeq_CHPv2_Hotspots.bed
+  fastq_tumor: data/raw/tumor
+  fastq_blood: data/raw/blood
+  tables: results/tables
+  hp_catalog: results/tables/hp_catalog.tsv
+  hp_catalog_bed: results/tables/hp_catalog.bed
+
+homopolymers:
+  # Мінімальна довжина серії однакових нуклеотидів
+  min_length: 4
+  # Скільки бaз референсу брати за межами амплікона, щоб серія на краю
+  # не обрізалась межею BED і мала правильну довжину.
+  edge_pad: 30
+  # Гомополімер вважається "в зоні праймера", якщо він ближче до краю
+  # амплікона, ніж стільки баз, або виходить за його межі.
+  primer_zone_bp: 5
