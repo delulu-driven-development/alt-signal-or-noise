@@ -20,4 +20,3 @@ results/validation/*.log
 !/data/*.bed
 !/data/hg19.fasta.fai
 !/data/hg19.fasta.gz
-/results/main/
