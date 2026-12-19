@@ -14,6 +14,19 @@ rank them by length.
 
 ### Input data
 
+The FASTQ files and compressed hg19 reference use Git LFS. After cloning,
+install Git LFS and run these commands from the repository root.
+
+```sh
+git lfs install --local
+git lfs pull
+gzip -dk data/hg19.fasta.gz
+```
+
+Skip decompression if data/hg19.fasta is already present.
+Keep the human sequencing data in private storage.
+
+
 - Reference genome: hg19
 - Targeted panel: 210 amplicons
 - Unique covered bases: 24,602

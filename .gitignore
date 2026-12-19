@@ -14,3 +14,9 @@ __pycache__/
 *.zip
 
 results/validation/*.log
+
+!/data/blood/*.fastq
+!/data/tumor/*.fastq
+!/data/*.bed
+!/data/hg19.fasta.fai
+!/data/hg19.fasta.gz
