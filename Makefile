@@ -8,12 +8,15 @@
 #   make ml                     # noise model, nested validation and calibration (results/ml)
 #   make figures notebooks      # PNGs and executed notebooks
 #   make submission             # results/submission: BED, regions, classification, evidence, slides
+#   make bio                    # optional biological consequence layer (results/bio_annotation); BIO=0 skips
 #   make test                   # pytest
 #
 # DATA is the folder with hg19.fasta, tumor/, blood/ and the BED files (FASTQs must be real files,
 # not Git LFS pointers). A step whose outputs are newer than its inputs is skipped.
 
 PY   ?= .venv/bin/python
+BIO  ?= 1
+export BIO
 DATA ?= data
 export ALT_DATA_DIR  := $(DATA)
 export ALT_FASTQ_DIR ?= $(DATA)
@@ -35,16 +38,18 @@ MAIN_SRC := src/main.py src/inputs.py src/counting.py src/observations.py src/an
 NOTEBOOKS := notebooks/01_warmup.ipynb notebooks/02_main_task.ipynb notebooks/03_ml.ipynb
 
 .PHONY: all warmup main alignment validation ml figures notebooks submission test \
-        index align coverage metrics cohort popfreq classify review-package clean-main
+        index align coverage metrics cohort popfreq classify review-package clean-main bio
 
-all: warmup main alignment validation ml figures notebooks submission test
+all: warmup main alignment validation ml figures test
+	@if $(MAKE) bio; then $(MAKE) notebooks submission; else \
+		echo "Bio annotation failed. Building without it." >&2; \
+		$(MAKE) notebooks submission BIO=0; fi
 
 # --- warm-up ----------------------------------------------------------------------------------------
 warmup: $(WARMUP)
 $(WARMUP): src/warmup.py
 	$(PY) src/warmup.py
 
-# --- primary analysis (exact 9-base flanks) ----------------------------------------------------------
 main: $(MAIN)/COMPLETE.sha256
 $(MAIN)/COMPLETE.sha256: $(WARMUP) $(MAIN_SRC)
 	$(PY) src/main.py
@@ -126,6 +131,15 @@ notebooks: figures
 
 submission:
 	$(PY) -m src.submission
+
+# --- optional biological consequence layer (downstream only; reads results/main_summary) -----------
+# Never changes the outputs above. A failure here is reported but does not stop `make all`.
+bio:
+ifeq ($(BIO),1)
+	$(PY) -m src.bio_annotation
+else
+	@echo "bio annotation skipped (BIO=0)"
+endif
 
 test:
 	$(PY) -m pytest -q tests

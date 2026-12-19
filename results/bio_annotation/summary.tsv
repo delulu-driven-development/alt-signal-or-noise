@@ -1,0 +1,59 @@
+section	metric	value
+annotation	source	Ensembl GRCh37 REST, gene set 2013-09
+annotation	assembly	GRCh37.p13
+units	unique loci	448
+units	candidate lengths (locus x observed length incl. reference)	1934
+units	transcript-specific annotations (locus x transcript x candidate)	10593
+units	locus x transcript pairs	2492
+localisation	loci whose run matches hg19	448
+localisation	loci inside >=1 Ensembl transcript	448
+localisation	intergenic loci	0
+localisation	loci overlapping several genes	76
+localisation	loci whose context differs between transcripts	224
+localisation	loci with ambiguous 9-bp read flanks (existing pipeline flag)	113
+localisation	CHP2 gene label confirmed by Ensembl	448
+genes	genes touched	61
+genes	transcripts touched	391
+cds	protein-coding transcripts rebuilt	278
+cds	rebuilt CDS identical to Ensembl	263
+cds	translated protein identical to Ensembl	263
+cds	5'-incomplete CDS (identical after Ensembl's N padding; not interpreted)	15
+cds	loci inside a CDS (any transcript)	275
+cds	loci inside the CDS of the panel gene's canonical transcript	273
+cds	loci inside the CDS of any gene's canonical transcript	273
+cds	share of loci inside a canonical CDS (any gene)	0.609
+context (canonical transcript)	cds	273
+context (canonical transcript)	intron	161
+context (canonical transcript)	3utr	8
+context (canonical transcript)	exon_intron	3
+context (canonical transcript)	cds_boundary	2
+context (canonical transcript)	5utr	1
+status (canonical transcript)	annotated	405
+status (canonical transcript)	splice_caveat	38
+status (canonical transcript)	crosses_exon_boundary	3
+status (canonical transcript)	cds_boundary	2
+status	loci where the canonical consequence cannot be determined	5
+status	loci determined but next to a splice site (interpret with care)	38
+candidates: locus x canonical transcript x observed length change	frameshift_variant	837
+candidates: locus x canonical transcript x observed length change	intron_variant	548
+candidates: locus x canonical transcript x observed length change	intron_variant,splice_region_variant	119
+candidates: locus x canonical transcript x observed length change	3_prime_UTR_variant	33
+candidates: locus x canonical transcript x observed length change	frameshift_variant,splice_region_variant	30
+candidates: locus x canonical transcript x observed length change	inframe_deletion	19
+candidates: locus x canonical transcript x observed length change	non_coding_transcript_exon_variant	19
+candidates: locus x canonical transcript x observed length change	inframe_insertion	17
+candidates: locus x canonical transcript x observed length change	splice_acceptor_variant,splice_region_variant	9
+candidates: locus x canonical transcript x observed length change	not_determined	7
+candidates: locus x canonical transcript x observed length change	5_prime_UTR_variant	4
+candidates: locus x canonical transcript x observed length change	inframe_deletion,splice_region_variant	1
+reads	reads measured across all loci and samples (existing pipeline)	36229679
+uncertainty	loci where +-1 base gives a frameshift in a canonical CDS (any gene)	273
+uncertainty	loci whose plausible altered lengths (>=1% of reads) differ in consequence (canonical)	0
+uncertainty	loci whose observed altered lengths (any read) differ in consequence (canonical)	36
+vep	requested locus x length changes	1996
+vep	locus x length changes with a transcript comparison	1247
+vep	locus x length changes without a transcript comparison	749
+vep	variant x transcript comparisons	6881
+vep	comparisons where we give a consequence	6337
+vep	agreement on headline consequence	1.0
+runtime	seconds (with warm cache)	7.7

@@ -27,8 +27,7 @@ change as **noise**, **germline**, **somatic** or **unresolved**. A bonus model 
 | [results/submission/hotspots.bed](results/submission/hotspots.bed)                     | Observed non-reference run lengths in the ALT example format             |
 | [results/submission/regions.tsv](results/submission/regions.tsv)                       | Cohort statistics, rank, bootstrap CI and reliability category per locus |
 | [results/submission/classification.tsv](results/submission/classification.tsv)         | Final-class counts and strongest call per allele                         |
-| [results/submission/candidate_evidence.tsv](results/submission/candidate_evidence.tsv) | Evidence for every non-noise signal                                      |
-| [results/submission/presentation.pdf](results/submission/presentation.pdf)             | Eight slides for the defence                                             |
+| [results/submission/candidate_evidence.tsv](results/submission/candidate_evidence.tsv) | Evidence for selected candidates                                         |
 | [notebooks/](notebooks/)                                                               | 01 warm-up · 02 main analysis · 03 machine learning (executed)           |
 
 ### Top-10 unstable homopolymers
@@ -66,6 +65,7 @@ make test                                       # pytest (python -m pytest -q te
 | `make ml`                | noise model, nested validation, calibration, panel predictions                                   | `results/ml/`                    |
 | `make figures notebooks` | figures and executed notebooks                                                                   | `results/figures/`, `notebooks/` |
 | `make submission`        | jury files, slides, the summary block of this README                                             | `results/submission/`            |
+| `make bio`               | optional biological consequence layer; `make all BIO=0` skips it                                 | `results/bio_annotation/`        |
 | `make all`               | everything above, in dependency order, then the tests                                            |                                  |
 
 A step whose outputs are newer than its inputs is skipped. No external binaries are needed: alignment uses
@@ -81,7 +81,7 @@ results/
 ├── alignment/       independent BAM-based measurement and ML inputs (private; public annotation caches kept)
 ├── ml/              noise model, validation and calibration
 ├── figures/         warmup/ · main/ · ml/ · validation/
-└── submission/      hotspots.bed · regions.tsv · classification.tsv · candidate_evidence.tsv · presentation.pdf
+└── submission/      hotspots.bed · regions.tsv · classification.tsv · candidate_evidence.tsv
 notebooks/           01_warmup · 02_main_task · 03_ml (executed)
 src/                 analysis code (see the module table in each section)
 tests/               pytest suite
@@ -239,16 +239,15 @@ CIGAR string (aligners place homopolymer indels anywhere in the run). Each read 
 either orientation. Depth is the number of such reads. Duplicates are not removed (amplicon data).
 Sensitivity checks repeat the count with 7-base flanks and with Q20 bases only.
 
-| Stage                                             | Modules                                                                                                                                               |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Inputs and read counting                          | [inputs](src/inputs.py), [counting](src/counting.py)                                                                                                  |
-| Measurements and population annotation            | [observations](src/observations.py), [annotations](src/annotations.py)                                                                                |
-| Background screen                                 | [screening](src/screening.py)                                                                                                                         |
-| Ranking, bootstrap, reliability categories        | [cohort](src/cohort.py), [stability](src/stability.py)                                                                                                |
-| Candidate review (local haplotype alignment, Q20) | [review](src/review.py)                                                                                                                               |
-| Evidence reconciliation, BAM check                | [finalize](src/finalize.py), [evidence](src/evidence.py), [bam_review](src/bam_review.py)                                                             |
-| Final classes: detection → origin                 | [final_calls](src/final_calls.py)                                                                                                                     |
-| Exports, Excel, aggregate tables, submission      | [report](src/report.py), [workbook](src/workbook.py), [summary](src/summary.py), [submission](src/submission.py), [presentation](src/presentation.py) |
+| Stage                                             | Modules                                                                                   |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Inputs and read counting                          | [inputs](src/inputs.py), [counting](src/counting.py)                                      |
+| Measurements and population annotation            | [observations](src/observations.py), [annotations](src/annotations.py)                    |
+| Background screen                                 | [screening](src/screening.py)                                                             |
+| Ranking, bootstrap, reliability categories        | [cohort](src/cohort.py), [stability](src/stability.py)                                    |
+| Candidate review (local haplotype alignment, Q20) | [review](src/review.py)                                                                   |
+| Evidence reconciliation, BAM check                | [finalize](src/finalize.py), [evidence](src/evidence.py), [bam_review](src/bam_review.py) |
+| Final classes: detection → origin                 | [final_calls](src/final_calls.py)                                                         |
 
 ### Cohort statistics and ranking
 
@@ -313,7 +312,7 @@ correction over the whole family (skipped eligible tests count as p = 1). See
 exact-flank vs alignment VAF differing > 2×, a sample QC warning or an ambiguous hg19 locus. Unpaired somatic
 calls are at most Moderate. `evidence_flags` lists every reason. Low coverage is never called noise.
 
-[candidate_evidence.tsv](results/main_summary/candidate_evidence.tsv) lists every non-noise signal with the
+[candidate_evidence.tsv](results/main_summary/candidate_evidence.tsv) lists selected candidates with the
 exact-flank VAF, the alignment VAF, Q20 support, background, q-value, class, confidence and main limitation,
 including signals seen by one method only.
 
@@ -374,6 +373,25 @@ including signals seen by one method only.
   `NoiseModel.load().predict_sequence("...")`.
 - **Limits.** One panel and one chemistry; the model explains part of the strand-specific noise of short runs.
   The true flow order and primer sequences (not in the FASTQ) would allow a full flowgram simulation.
+
+## Biological impact (optional layer)
+
+A downstream-only layer (`python -m src.bio_annotation`, off switch in `config/bio_annotation.yaml`) tells
+what each length change would do _if it were real_. It annotates every locus × Ensembl GRCh37 transcript
+(GENCODE 19 gene set) × observed length.
+
+- **Method:** it rebuilds each transcript from hg19 (263/263 complete CDSs identical to Ensembl) and
+  re-translates it. Of 1,996 requested locus × length changes, 1,247 had a matching
+  transcript comparison. Headline categories agreed with VEP in all 6,337 determined
+  comparisons out of 6,881 transcript comparisons.
+- **Coverage:** 273 of the 448 runs (61 %) sit in a canonical coding sequence, and every one of them
+  would become a frameshift with ±1 base.
+- **Examples:** the germline PTEN A6 +1 is p.Asn323LysfsTer2, and both PIK3CA somatic calls truncate
+  the protein about 1,000 amino acids early.
+- **Does not change the analysis:** it reads `results/main_summary/` and writes tables to
+  `results/bio_annotation/` and a [figure](results/figures/bio/01_biological_context.png). The calls, classes and ranks are identical with it on or off.
+
+Details, limitations and the coverage table: [`results/bio_annotation/REPORT.md`](results/bio_annotation/REPORT.md).
 
 ## Limitations
 
