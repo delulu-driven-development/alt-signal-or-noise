@@ -400,7 +400,7 @@ def figure(loci, table, path: Path) -> None:
     b = alt.consequence_type.map(comparable).map(CATEGORY_LABEL).value_counts().sort_values()
     fig, axes = plt.subplots(1, 2, figsize=(11, 3.6), gridspec_kw={"wspace": 0.75})
     for ax, ser, title, unit in [
-        (axes[0], a, "Where the 448 homopolymers sit", "unique loci"),
+        (axes[0], a, f"Location of {len(loci):,} complete homopolymers", "unique loci"),
         (axes[1], b, "What the observed length changes would do", "locus \u00d7 observed length change"),
     ]:
         cols = [orange if k.startswith(("coding", "frameshift")) else teal for k in ser.index]

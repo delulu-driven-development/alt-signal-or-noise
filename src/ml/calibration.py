@@ -4,7 +4,7 @@
 
 The compact model is trained on per-strand medians, but risk classes are read from the
 locus-level noise (the tumor-cohort median of all wrong-length reads). The mean of the two
-strand predictions underestimates it (e.g. 1.4% predicted vs 2.2% observed in the 1–2% bin),
+strand predictions can underestimate it,
 so "reliable" runs can exceed the 2% threshold.
 
 Validation: for every repeat (seeds 0–2) and outer fold (whole amplicons held out), an inner
@@ -147,7 +147,7 @@ def figure(check, chosen):
 
 def main():
     units = pd.read_table(OUT / "strand_features.tsv")
-    units = units[units["length"] >= 4].reset_index(drop=True)
+    units = units[units["length"] >= 3].reset_index(drop=True)
     truth = pd.read_table(OUT / "cv_predictions.tsv")[["hp_id_ml", "noise_tumor", "pred_final"]]
     d = nested(units, truth)
     per_seed = d.groupby(["method", "seed"]).apply(score, include_groups=False).reset_index()

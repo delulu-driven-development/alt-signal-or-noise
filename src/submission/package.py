@@ -55,6 +55,7 @@ src/ml/model.py
 src/ml/predict.py
 src/ml/train.py
 src/ml/validate.py
+src/main/flank_audit.py
 src/main/observations.py
 src/submission/package.py
 src/alignment/popfreq.py
@@ -103,9 +104,6 @@ results/main_summary/ucsc_panel.tsv
 results/warmup/homopolymers.csv
 results/warmup/homopolymers.tsv
 results/warmup/homopolymers.xlsx
-results/warmup/homopolymers_additional.csv
-results/warmup/homopolymers_additional.tsv
-results/warmup/homopolymers_additional.xlsx
 results/ml/calibration.tsv
 results/ml/calibration_check.tsv
 results/ml/calibration_metrics.tsv
@@ -142,7 +140,6 @@ results/figures/main/10_null.png
 results/figures/main/11_validation.png
 results/figures/warmup/01_longest.png
 results/figures/warmup/02_distribution.png
-results/figures/warmup/03_edges.png
 results/figures/validation/ml.png
 results/figures/validation/fn_sensitivity.png
 results/figures/ml/ml_calibration.png

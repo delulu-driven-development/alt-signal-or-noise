@@ -5,7 +5,6 @@ from collections import Counter
 import numpy as np
 import pandas as pd
 
-from src.main.counting import primary_depth
 from src.main.screening import background, peer_mask
 
 keys = ["chrom", "start", "end", "gene", "base", "length"]
@@ -16,14 +15,20 @@ def observations(sites, files, samples):
     rows = []
     variants = []
 
+    # Index primary counts once instead of rescanning the full panel per locus.
+    depths = np.zeros((len(sites), len(samples)), dtype=np.int64)
+    observed = [set() for _ in range(len(sites))]
+    for j, (_, counts) in enumerate(samples):
+        for (i, direction, length), value in counts.items():
+            if direction < 2:
+                depths[i, j] += value
+                observed[i].add(length)
     for i, r in sites.iterrows():
         ref = r.length
         loc = (r.chromosome, r.start, r.end, r.gene, r.nucleotide, ref)
-        depth = np.array([primary_depth(c, i) for _, c in samples])
+        depth = depths[i]
         blood = np.array([p.parent.name == "blood" for p in files])
-        lengths = sorted(
-            {l for _, c in samples for k, d, l in c if k == i and d < 2} | {ref}
-        )
+        lengths = sorted(observed[i] | {ref})
         forward_depth = sum(np.array([c[i, 0, l] for _, c in samples]) for l in lengths)
         for l in lengths:
             fwd, rev = [np.array([c[i, d, l] for _, c in samples]) for d in (0, 1)]

@@ -25,8 +25,8 @@
   },
   "target": "logit(share of reads with wrong homopolymer length) per strand, read-direction context",
   "formula": "logit(noise_strand) = intercept + slope * length + LightGBM(read-direction context)",
-  "intercept": -7.885304442696125,
-  "slope_per_bp": 0.9069706511753678,
+  "intercept": -8.317623507688026,
+  "slope_per_bp": 0.9947391558370418,
   "loss": "median",
   "features": [
     "length",
@@ -45,7 +45,7 @@
     "dn1"
   ],
   "flow_order": "TACGTACGTCTGAGCATCGATCGATGTACAGC",
-  "n_units": 896,
+  "n_units": 2786,
   "base_codes": "0=A 1=C 2=G 3=T 4=N/outside",
   "hp_noise": "mean of the two strand predictions"
 }

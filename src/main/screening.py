@@ -46,7 +46,7 @@ def predictive_rho(n, rho, inv_depth, prior):
        pooled prior with SHRINK_DF pseudo-samples (empirical Bayes), upwards only.
     2. Add the sampling variance of the estimated mean rate:
        Var(mu_hat) = mu(1-mu) * (rho + (1-rho) * mean(1/depth)) / n_peers.
-    Plug-in p-values that ignore both are anti-conservative (21/140 null blocks with BH hits).
+    Plug-in p-values that ignore both are anti-conservative.
     """
     n = np.asarray(n, float)
     d = np.maximum(n - 1, 1)

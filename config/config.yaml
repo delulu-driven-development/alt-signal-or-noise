@@ -13,7 +13,6 @@ inputs:
 
 # Homopolymer catalogue from the warm-up (src/warmup/catalog.py).
 catalog: results/warmup/homopolymers.tsv
-catalog_additional: results/warmup/homopolymers_additional.tsv
 
 outputs:
   bam_dir: results/bam
@@ -29,7 +28,6 @@ counting:
     2 # bases on each side of the homopolymer that must match hg19 exactly
     # (3 bp discards too many reads due to nearby events: PTEN T8 311 vs 486 reads)
   min_mapq: 10
-  include_additional: false # also count the 18 edge runs from homopolymers_additional
 
 cohort:
   min_depth:

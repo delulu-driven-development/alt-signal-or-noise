@@ -1,10 +1,10 @@
-"""ML · Extended catalogue (runs ≥ 2 bp) and read lengths for it: more examples for the noise model.
+"""ML · Extended catalogue (runs ≥ 3 bp) and read lengths for it: more examples for the noise model.
 
     python -m src.ml.counts
 
 The catalogue is built from the panel BED and hg19 with the same rules as the model features (features.py),
 and lengths are measured with the same function as in the main task (hp_lengths.count_sample), so for runs
-≥ 4 bp the numbers match results/alignment/hp_metrics.tsv.
+≥ 3 bp the numbers match results/alignment/hp_metrics.tsv.
 
 Outputs: results/ml/catalog_ml.tsv, results/alignment/hp_metrics_ml.tsv (per-sample data, private).
 """
@@ -20,7 +20,7 @@ from src.alignment.hp_lengths import count_sample
 from src.ml.features import BASES, panel_features
 from src.shared.common import data_path, list_samples, load_config, out_dir, write_tsv
 
-MIN_LENGTH = 2
+MIN_LENGTH = 3
 
 
 def ml_catalog(cfg: dict) -> pd.DataFrame:

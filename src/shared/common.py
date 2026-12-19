@@ -84,10 +84,6 @@ def load_catalog(cfg: dict) -> pd.DataFrame:
     """Homopolymer catalogue from the warm-up; start/end is the full run in hg19, 0-based."""
     cat = pd.read_csv(rel(cfg["catalog"]), sep="\t")
     cat["set"] = "primary"
-    if cfg["counting"].get("include_additional"):
-        extra = pd.read_csv(rel(cfg["catalog_additional"]), sep="\t").drop(columns="reason")
-        extra["set"] = "additional"
-        cat = pd.concat([cat, extra], ignore_index=True)
     cat = cat.rename(columns={"chromosome": "chrom", "nucleotide": "base"})
     cat["hp_id"] = cat.gene + "_" + cat.chrom + "_" + cat.start.astype(str) + "_" + cat.base + cat.length.astype(str)
     return cat

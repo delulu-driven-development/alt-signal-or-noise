@@ -8,51 +8,49 @@ run length in the reads differs from hg19, rank the least stable regions, and cl
 change as **noise**, **germline**, **somatic** or **unresolved**. A bonus model predicts noisy runs from sequence alone.
 
 <!-- SUMMARY-START -->
-
 ## Summary
 
-- **Panel:** 430 homopolymers ≥ 4 bp in 210 amplicons; 421 measurable in ≥ 10 of 67 samples.
-- **Noise grows with run length:** median wrong-length reads 1.6% at 4 bp, 9.9% at 6 bp, 33.4% at 8 bp, 96.0% at 14 bp.
-- **Region reliability:** stable 318, consistently unstable 55, quality sensitive 27, potentially unstable 21, insufficient coverage 9.
-- **Classification of 57,083 observed length changes:** germline 1, noise 56,205, somatic 3, unresolved 874. Unresolved includes every low-coverage observation: low coverage is never called noise.
-- **Calls:** PTEN A6 +1 in blood VP_4251 → **germline** (Moderate; VAF 49.1%); PIK3CA T6 -1 in tumor B340 → **somatic** (Moderate; VAF 13.1%); MET T4 +1 in tumor B340 → **somatic** (Low; VAF 12.0%); PIK3CA C5 -1 in tumor B340 → **somatic** (Moderate; VAF 8.6%). Origin is predicted: the cohort has no matched normals.
-- **Calibrated statistics (three null scenarios):** blocks with false BH hits 67/420 with the plug-in background → 10/420 with the calibrated one (known parameters: 4/420).
-- **Detection limit (synthetic):** 25% of 5% and 52% of 10% VAF signals retained; false calls 0.26%.
-- **ML (bonus):** strand ρ 0.66 (4-mers 0.30), AUROC 0.77 for ≥ 5% noise in 4–5-mers; isotonic calibration cuts ECE 0.0101 → 0.0023.
+- **Panel:** 1393 complete homopolymers ≥ 3 bp in 210 amplicons; 1370 measurable in ≥ 10 of 67 samples.
+- **Noise grows with run length:** median wrong-length reads 0.6% at 3 bp, 9.7% at 6 bp, 32.8% at 8 bp, 96.0% at 14 bp.
+- **Region reliability:** stable 1248, consistently unstable 58, quality sensitive 40, potentially unstable 24, insufficient coverage 23.
+- **Classification of 158,306 observed length changes:** germline 1, noise 157,175, somatic 4, unresolved 1,126. Unresolved includes every low-coverage observation: low coverage is never called noise.
+- **Calls:** PTEN A6 +1 in blood VP_4251 → **germline** (Moderate; VAF 49.1%); IDH2 G3 +1 in tumor B340 → **somatic** (Low; VAF 13.6%); PIK3CA T6 -1 in tumor B340 → **somatic** (Moderate; VAF 13.1%); MET T4 +1 in tumor B340 → **somatic** (Low; VAF 12.0%); PIK3CA C5 -1 in tumor B340 → **somatic** (Moderate; VAF 8.6%). Origin is predicted: the cohort has no matched normals.
+- **Calibrated statistics (three null scenarios):** blocks with false BH hits 255/1290 with the plug-in background → 29/1290 with the calibrated one (known parameters: 10/1290).
+- **Detection limit (synthetic):** 31% of 5% and 56% of 10% VAF signals retained; false calls 0.28%.
+- **ML (bonus):** strand ρ 0.58 (3-mers 0.13), AUROC 0.75 for ≥ 5% noise in 3–5-mers; linear calibration cuts ECE 0.0067 → 0.0014.
 
 ### Official results
 
-| File                                                                                   | Contents                                                                 |
-| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| [results/submission/hotspots.bed](results/submission/hotspots.bed)                     | Observed non-reference run lengths in the ALT example format             |
-| [results/submission/regions.tsv](results/submission/regions.tsv)                       | Cohort statistics, rank, bootstrap CI and reliability category per locus |
-| [results/submission/classification.tsv](results/submission/classification.tsv)         | Final-class counts and strongest call per allele                         |
-| [results/submission/candidate_evidence.tsv](results/submission/candidate_evidence.tsv) | Evidence for selected candidates                                         |
-| [notebooks/](notebooks/)                                                               | 01 warm-up · 02 main analysis · 03 machine learning (executed)           |
+| File | Contents |
+|---|---|
+| [results/submission/hotspots.bed](results/submission/hotspots.bed) | Observed non-reference run lengths in the ALT example format |
+| [results/submission/regions.tsv](results/submission/regions.tsv) | Cohort statistics, rank, bootstrap CI and reliability category per locus |
+| [results/submission/classification.tsv](results/submission/classification.tsv) | Final-class counts and strongest call per allele |
+| [results/submission/candidate_evidence.tsv](results/submission/candidate_evidence.tsv) | Evidence for selected candidates |
+| [notebooks/](notebooks/) | 01 warm-up · 02 main analysis · 03 machine learning (executed) |
 
 ### Top-10 unstable homopolymers
 
-|   # | Gene    | Run | Locus (hg19, 1-based) | Median | 95% CI      | Mean ± SD    |   CV | Category              |
-| --: | ------- | --- | --------------------- | -----: | ----------- | ------------ | ---: | --------------------- |
-|   1 | ERBB4   | A14 | chr2:212578380        |  96.0% | 94.7%–96.9% | 94.7% ± 4.1% | 0.04 | consistently unstable |
-|   2 | NPM1    | T13 | chr5:170837514        |  85.4% | 82.9%–88.1% | 84.5% ± 5.8% | 0.07 | consistently unstable |
-|   3 | ATM     | T8  | chr11:108204734       |  45.6% | 44.1%–48.0% | 46.3% ± 7.0% | 0.15 | consistently unstable |
-|   4 | ATM     | T8  | chr11:108204718       |  39.5% | 37.5%–40.4% | 39.3% ± 5.0% | 0.13 | consistently unstable |
-|   5 | PDGFRA  | G4  | chr4:55144124         |  37.9% | 36.4%–40.6% | 35.3% ± 8.3% | 0.24 | consistently unstable |
-|   6 | ATM     | T8  | chr11:108225629       |  33.4% | 31.7%–35.3% | 34.7% ± 6.3% | 0.18 | consistently unstable |
-|   7 | SMAD4   | T7  | chr18:48575747        |  27.2% | 26.1%–28.7% | 27.7% ± 3.9% | 0.14 | consistently unstable |
-|   8 | PTEN    | T8  | chr10:89711856        |  26.2% | 25.3%–26.5% | 26.8% ± 4.1% | 0.15 | consistently unstable |
-|   9 | PTEN    | T8  | chr10:89711834        |  25.3% | 24.2%–25.8% | 28.4% ± 8.6% | 0.30 | consistently unstable |
-|  10 | SMARCB1 | A7  | chr22:24134057        |  24.4% | 21.7%–26.8% | 25.3% ± 7.6% | 0.30 | consistently unstable |
-
+| # | Gene | Run | Locus (hg19, 1-based) | Median | 95% CI | Mean ± SD | CV | Category |
+|---:|---|---|---|---:|---|---|---:|---|
+| 1 | ERBB4 | A14 | chr2:212578380 | 96.0% | 94.7%–96.9% | 94.7% ± 4.1% | 0.04 | consistently unstable |
+| 2 | NPM1 | T13 | chr5:170837514 | 85.4% | 82.9%–88.1% | 84.5% ± 5.8% | 0.07 | consistently unstable |
+| 3 | ERBB4 | T3 | chr2:212652764 | 47.3% | 46.0%–48.3% | 46.5% ± 9.0% | 0.19 | consistently unstable |
+| 4 | ATM | T8 | chr11:108204734 | 45.6% | 44.1%–48.0% | 46.3% ± 7.0% | 0.15 | consistently unstable |
+| 5 | STK11 | G3 | chr19:1220545 | 43.5% | 42.4%–47.0% | 47.0% ± 13.7% | 0.29 | consistently unstable |
+| 6 | ATM | T8 | chr11:108204718 | 39.5% | 37.5%–40.4% | 39.3% ± 5.0% | 0.13 | consistently unstable |
+| 7 | PDGFRA | G4 | chr4:55144124 | 37.9% | 36.4%–40.6% | 35.3% ± 8.3% | 0.24 | consistently unstable |
+| 8 | FLT3 | G3 | chr13:28602369 | 36.2% | 35.4%–38.4% | 36.8% ± 6.8% | 0.18 | consistently unstable |
+| 9 | KDR | G3 | chr4:55955104 | 31.1% | 30.0%–32.8% | 32.3% ± 5.8% | 0.18 | consistently unstable |
+| 10 | ATM | T3 | chr11:108225625 | 28.5% | 27.0%–30.8% | 28.7% ± 8.1% | 0.28 | consistently unstable |
 <!-- SUMMARY-END -->
 
 ## Quick start
 
 ```sh
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
-git lfs pull && gzip -dk data/hg19.fasta.gz     # or put hg19.fasta, tumor/, blood/ and the BED files in data/raw
-make all DATA=data/raw                          # the complete analysis, ~1 h on 16 cores
+git lfs pull && gzip -dk data/hg19.fasta.gz     # keep the uncompressed reference in data/
+make all DATA=data                              # the complete analysis, ~1 h on 16 cores
 make test                                       # pytest (python -m pytest -q tests)
 ```
 
@@ -64,7 +62,7 @@ make test                                       # pytest (python -m pytest -q te
 | `make validation`        | evidence reconciliation and BAM check, final classes, null calibration, false-negative benchmark | `results/main_summary/`          |
 | `make ml`                | noise model, nested validation, calibration, panel predictions                                   | `results/ml/`                    |
 | `make figures notebooks` | figures and executed notebooks                                                                   | `results/figures/`, `notebooks/` |
-| `make submission`        | jury files, slides, the summary block of this README                                             | `results/submission/`            |
+| `make submission`        | jury files and the summary block of this README                                                    | `results/submission/`            |
 | `make bio`               | optional biological consequence layer; `make all BIO=0` skips it                                 | `results/bio_annotation/`        |
 | `make all`               | everything above, in dependency order, then the tests                                            |                                  |
 
@@ -75,8 +73,8 @@ minimap2 through `mappy`; sorting and indexing use the samtools code bundled in 
 
 ```text
 results/
-├── warmup/          homopolymer catalogue (430 primary + 18 edge runs)
-├── main/            primary analysis per sample (private, gitignored)
+├── warmup/          homopolymer catalogue (1,393 complete runs)
+├── main/            primary analysis per sample (private repository only)
 ├── main_summary/    official aggregate tables: regions, alleles, final classes, evidence, calibration
 ├── alignment/       independent BAM-based measurement and ML inputs (private; public annotation caches kept)
 ├── ml/              noise model, validation and calibration
@@ -101,7 +99,7 @@ tests/               pytest suite
 
 ### Objective
 
-Identify all homopolymers longer than three identical
+Identify all homopolymers of at least three identical
 nucleotides within the targeted sequencing panel and
 rank them by length.
 
@@ -128,7 +126,7 @@ Keep the human sequencing data in private storage.
 ### Methodology
 
 A homopolymer is defined as a maximal continuous run
-of at least four identical A, C, G or T nucleotides
+of at least three identical A, C, G or T nucleotides
 within the covered panel intervals.
 
 Overlapping and adjacent intervals are merged before
@@ -139,76 +137,16 @@ dense ranking. Ties are ordered by chromosome and position.
 
 ### Results
 
-| Metric                            |  Value |
-| --------------------------------- | -----: |
-| Amplicons                         |    210 |
-| Covered bases                     | 24,602 |
-| Homopolymers                      |    430 |
-| Amplicons containing homopolymers |    191 |
-| Chromosomes represented           |     20 |
-| Distinct gene labels              |     50 |
-| Minimum length                    |      4 |
-| Maximum length                    |     14 |
-| Mean length                       |   4.49 |
-| Median length                     |      4 |
-| Boundary observations             |     13 |
-| Runs continuing outside panel     |      4 |
+The 210 amplicons cover 24,602 bases. All contain at least one primary run.
+The catalogue contains 1,393 runs across 50 gene labels and 20 chromosomes.
+The reference length determines the rank. A maximal run must fit within one amplicon.
 
-### Length distribution
+| Full length (bp) | 3 | 4 | 5 | 6 | 7 | 8 | 13 | 14 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Primary runs | 967 | 295 | 93 | 23 | 9 | 4 | 1 | 1 |
 
-| Length | Count |
-| -----: | ----: |
-|      4 |   295 |
-|      5 |    95 |
-|      6 |    24 |
-|      7 |     9 |
-|      8 |     5 |
-|     13 |     1 |
-|     14 |     1 |
-
-### Boundary handling
-
-Require at least four consecutive bases inside the panel.
-Report start, end, sequence, length and full_length for the complete hg19 run.
-The in_panel_start, in_panel_end and in_panel_length columns preserve the
-covered interval. The crosses_edge flag marks runs extending outside it.
-
-Thirteen reported homopolymers touch panel boundaries.
-Four of them continue outside the covered intervals.
-
-An additional 18 boundary observations were identified
-during alternative verification. Their full genomic
-length was at least four bases, while only one to three
-bases occurred inside the panel.
-
-These observations were excluded from the primary
-result according to the in-panel length definition.
-
-### Gene annotation
-
-Gene labels were inferred from CHP2 hotspot region
-names at the amplicon level.
-
-All 430 records have populated gene labels.
-The resulting labels have not been independently
-validated against GENCODE or RefSeq.
-
-### Validation
-
-An alternative implementation using groupby instead
-of regular expressions reproduced all 430 records.
-
-| Validation metric             | Result |
-| ----------------------------- | -----: |
-| Unique matching records       |    430 |
-| Missing records               |      0 |
-| Additional records            |      0 |
-| Sequence or length mismatches |      0 |
-| Boundary flag mismatches      |      0 |
-
-Both implementations used pyfaidx for reference access.
-The alternative verification therefore establishes
-algorithmic agreement with a shared FASTA dependency.
+A run that touches an endpoint qualifies only if it ends there in hg19.
+The independent groupby scan verifies all 1,393 intervals against the BED and reference.
 
 ### Reproduction
 
@@ -222,12 +160,8 @@ Run:
 
 ### Outputs
 
-Each set in results/warmup is exported as CSV, TSV and XLSX.
-Ranks are computed separately within each set by full reference length.
-
-- homopolymers: 430 runs with at least four bases in the panel.
-- homopolymers_additional: 18 other runs with at least four bases on hg19
-  but only one to three inside the panel. The reason column explains each case.
+The complete catalogue is available as CSV, TSV and XLSX in results/warmup.
+All downstream steps use the same intervals.
 
 ### Limitations
 
@@ -284,7 +218,7 @@ in `category_note`.
 For each observed alternate length, a beta-binomial background is fitted from the other samples of the
 **same tissue** (blood and tumor come from different runs; blood is about twice as noisy), leaving out the
 tested sample, including zero counts, after trimming high outliers. Plug-in moments from ~10–35 peers are
-anti-conservative: in a null simulation they produced false BH hits in 21 of 140 blocks. The screen therefore
+sensitive to estimation error in small samples. The screen therefore
 uses a **predictive dispersion**: the per-locus dispersion is shrunk upwards towards the pooled dispersion of
 the same tissue and run length (empirical Bayes, 40 pseudo-samples, never lowered) and inflated by the sampling
 variance of the estimated mean. Tests run at depth ≥ 100 with ≥ 5 supporting reads; Benjamini–Hochberg
@@ -354,7 +288,7 @@ including signals seen by one method only.
   parameters, the plug-in background and the calibrated predictive background
   ([figure](results/figures/main/10_null.png)).
 - **False-negative benchmark** ([filter_benchmark.py](src/validation/filter_benchmark.py)): VAF 0–80%, depth 30–2,000,
-  background by run length (0.4%–18%), balanced and asymmetric read directions and one-direction artifacts,
+  a 0.4% control and measured tumor backgrounds for 3–7 bp runs, balanced and asymmetric read directions and one-direction artifacts,
   scored with the same detection → origin classification. Reports sensitivity, false-negative rate, false
   calls, precision at 1% prevalence and review workload
   ([fn_metrics.tsv](results/main_summary/fn_metrics.tsv), [figure](results/figures/validation/fn_sensitivity.png)).
@@ -364,16 +298,14 @@ including signals seen by one method only.
 
 [Notebook](notebooks/03_ml.ipynb) · [cross-validation](results/ml/cv_metrics.tsv) · [nested validation](results/ml/nested_metrics.tsv) · [calibration](results/ml/calibration_metrics.tsv) · [panel predictions](results/ml/panel_predictions.tsv)
 
-- **Why per strand.** For 4-mers, noise is reproducible between halves of the cohort (Spearman 0.97) but
-  uncorrelated between the two read directions of the same run: the error depends on what the read sees
-  before the run in its own direction. Features are therefore oriented in read direction for each strand.
+- **Why per strand.** Features follow the read direction so each strand has its own preceding context.
 - **Model.** `logit(noise per strand) = a + b · length + LightGBM(context)`, nine sequence features (run base,
   adjacent bases and repeats, local GC, previous run), no sample measurements, so it applies to a panel before
   sequencing. The locus prediction is the mean of the two strands.
+- **Coverage.** Predictions cover all 1,393 loci. Of 1,393 complete loci, 1,392 have an eligible tumor target for cross-validation. PDGFRA C3 (chr4:55141051, BED) has a maximum tumor depth of six aligned reads, below the 30-read minimum.
 - **Validation.** GroupKFold by amplicon (both strands and every observation of an amplicon held out together),
   three repeats; five further split seeds; nested CV with inner tuning; amplicon bootstrap intervals.
-- **Calibration** ([calibration.py](src/ml/calibration.py)): the raw locus prediction underestimates noise
-  in the common 1–2% range. Four calibrators were compared with nested, amplicon-grouped validation (inner OOF
+- **Calibration** ([calibration.py](src/ml/calibration.py)): the raw locus prediction can underestimate noise. Four calibrators were compared with nested, amplicon-grouped validation (inner OOF
   fit, outer evaluation): none, linear, logit-linear and isotonic. The lowest expected calibration error wins;
   `pred_noise` and the risk classes (reliable < 2%, moderate < 5%, risky < 15%, unreliable) use the calibrated
   value, `pred_noise_raw` keeps the uncalibrated ranking.
@@ -388,14 +320,7 @@ A downstream-only layer (`python -m src.bio.annotation`, off switch in `config/b
 what each length change would do _if it were real_. It annotates every locus × Ensembl GRCh37 transcript
 (GENCODE 19 gene set) × observed length.
 
-- **Method:** it rebuilds each transcript from hg19 (263/263 complete CDSs identical to Ensembl) and
-  re-translates it. Of 1,996 requested locus × length changes, 1,247 had a matching
-  transcript comparison. Headline categories agreed with VEP in all 6,337 determined
-  comparisons out of 6,881 transcript comparisons.
-- **Coverage:** 273 of the 448 runs (61 %) sit in a canonical coding sequence, and every one of them
-  would become a frameshift with ±1 base.
-- **Examples:** the germline PTEN A6 +1 is p.Asn323LysfsTer2, and both PIK3CA somatic calls truncate
-  the protein about 1,000 amino acids early.
+- **Method.** Rebuild transcripts from hg19, compare coding sequences with Ensembl and compare predicted consequences with VEP. The [validation summary](results/bio_annotation/summary.tsv) reports coverage and concordance.
 - **Does not change the analysis:** it reads `results/main_summary/` and writes tables to
   `results/bio_annotation/` and a [figure](results/figures/bio/01_biological_context.png). The calls, classes and ranks are identical with it on or off.
 

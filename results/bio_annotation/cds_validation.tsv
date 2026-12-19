@@ -272,6 +272,7 @@ ENST00000590722	RP11-729L2.2	1	nonsense_mediated_decay	True	9	261	True	0	False	T
 ENST00000591914	SMAD4	1	protein_coding	False	4	454	True	0	False	True	CDS length not a multiple of 3; no stop codon at CDS end / internal stop
 ENST00000592186	SMAD4	1	nonsense_mediated_decay	False	9	963	True	0	False	True	
 ENST00000593219	STK11	1	nonsense_mediated_decay	False	9	306	True	0	False	True	
+ENST00000593223	SMAD4	1	protein_coding	False	2	249	True	0	False	True	no ATG at CDS start
 ENST00000603548	FBXW7	-1	protein_coding	False	13	2124	True	0	False	True	
 ENST00000603841	FBXW7	-1	protein_coding	False	11	2124	True	0	False	True	
 ENST00000604005	GNAS	1	protein_coding	False	8	482	True	0	False	True	CDS length not a multiple of 3; no stop codon at CDS end / internal stop

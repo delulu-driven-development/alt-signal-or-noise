@@ -51,18 +51,18 @@ def find_runs(seq: str, min_len: int) -> list[tuple[int, int, str]]:
     return [(m.start(), m.end(), m.group(1)) for m in re.finditer(rf"([ACGT])\1{{{min_len - 1},}}", seq)]
 
 
-def features_from_sequence(seq: str, amp_start: int, amp_end: int, min_length: int = 4) -> pd.DataFrame:
-    """Homopolymers (≥ min_length, overlapping [amp_start, amp_end)) and their features.
+def features_from_sequence(seq: str, amp_start: int, amp_end: int, min_length: int = 3) -> pd.DataFrame:
+    """Homopolymers (≥ min_length, fully inside [amp_start, amp_end)) and their features.
 
     seq is the amplicon sequence with padding at the edges; amp_start/amp_end are the insert bounds in seq.
     The start/end coordinates in the result are relative to seq.
     """
     seq = seq.upper()
-    short = find_runs(seq, 3)  # neighbouring runs ≥ 3, for the "crowding" features
+    short = [(a, b, x) for a, b, x in find_runs(seq, 3) if amp_start <= a and b <= amp_end]  # neighbouring runs ≥ 3, for the "crowding" features
     amp = seq[amp_start:amp_end]
     rows = []
     for s, e, b in find_runs(seq, min_length):
-        if e <= amp_start or s >= amp_end:
+        if s < amp_start or e > amp_end:
             continue
         L = e - s
         left = seq[max(0, s - FLANK) : s].rjust(FLANK, "N")[::-1]  # l1 = nearest on the left
@@ -101,7 +101,7 @@ def features_from_sequence(seq: str, amp_start: int, amp_end: int, min_length: i
     return pd.DataFrame(rows, columns=["start", "end", *FEATURES])
 
 
-def panel_features(panel: pd.DataFrame, fetch, min_length: int = 4) -> pd.DataFrame:
+def panel_features(panel: pd.DataFrame, fetch, min_length: int = 3) -> pd.DataFrame:
     """Features for all panel amplicons. fetch(chrom, start, end) -> hg19 sequence."""
     parts = []
     for a in panel.itertuples():
@@ -116,7 +116,7 @@ def panel_features(panel: pd.DataFrame, fetch, min_length: int = 4) -> pd.DataFr
         f.insert(1, "amplicon_id", a.amplicon_id)
         parts.append(f)
     df = pd.concat(parts, ignore_index=True)
-    # a homopolymer in two overlapping amplicons: keep the one where it is farther from the edge
+    # If two amplicons contain the full run, keep the one farther from the edge.
     df = df.sort_values("dist_to_edge", ascending=False).drop_duplicates(["chrom", "start", "end"])
     return df.sort_values(["chrom", "start"]).reset_index(drop=True)
 
@@ -125,9 +125,6 @@ def panel_features(panel: pd.DataFrame, fetch, min_length: int = 4) -> pd.DataFr
 # An Ion Torrent error depends on what happens to the read BEFORE the homopolymer in the read direction:
 # which bases and flows preceded the run and how far it is from the read start (phasing accumulates).
 # A forward read starts at the left edge of the insert, a reverse read at the right one (primers trimmed).
-# Noise on the two strands of the same 4-mer is almost uncorrelated (Spearman −0.02), so symmetric
-# features fundamentally cannot explain it.
-
 _RC = str.maketrans("ACGTN", "TGCAN")
 
 STRAND_CATEGORICAL = ["base"] + [f"up{i}" for i in range(1, FLANK + 1)] + [f"dn{i}" for i in range(1, FLANK + 1)]
@@ -164,7 +161,7 @@ def simulate_flows(seq: str, flow_order: str) -> list[int]:
 
 
 def _read_direction_rows(rseq: str, read_start: int, read_end: int, min_length: int, flow_order: str) -> list[dict]:
-    short = find_runs(rseq, 3)
+    short = [(a, b, x) for a, b, x in find_runs(rseq, 3) if read_start <= a and b <= read_end]
     amp = rseq[read_start:read_end]
     # flows from the read start: runs of the sequence [read_start, end)
     tail = rseq[read_start:]
@@ -173,7 +170,7 @@ def _read_direction_rows(rseq: str, read_start: int, read_end: int, min_length: 
     flow_at = dict(zip(run_starts, flows))
     rows = []
     for s, e, b in find_runs(rseq, min_length):
-        if e <= read_start or s >= read_end:
+        if s < read_start or e > read_end:
             continue
         up = rseq[max(0, s - FLANK) : s].rjust(FLANK, "N")[::-1]
         dn = rseq[e : e + FLANK].ljust(FLANK, "N")
@@ -181,7 +178,7 @@ def _read_direction_rows(rseq: str, read_start: int, read_end: int, min_length: 
         after = [(os_, oe) for os_, oe, _ in short if os_ >= e]
         ub = max(before, key=lambda x: x[1]) if before else None
         da = min(after, key=lambda x: x[0]) if after else None
-        rs = max(s, read_start)  # a run crossing the edge starts at the edge for the read
+        rs = s
         f_hp = flow_at.get(rs)
         prev_runs = [p for p in run_starts if p < rs]
         next_runs = [p for p in run_starts if p >= e]

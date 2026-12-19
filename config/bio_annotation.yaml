@@ -9,7 +9,7 @@ cache: results/bio_annotation/ensembl_cache.json # committed: reruns work offlin
 out_dir: results/bio_annotation
 
 # Inputs produced by the existing pipeline (read only, never modified)
-regions: results/main_summary/regions.tsv          # 448 unique loci (430 primary + 18 boundary)
+regions: results/main_summary/regions.tsv          # 1393 complete loci
 alleles: results/main_summary/allele_classes.tsv   # observed length changes + existing classes
 
 # A candidate length counts as "plausible" when at least this share of all cohort reads
