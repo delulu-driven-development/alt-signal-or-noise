@@ -1,0 +1,85 @@
+IonXpress_005-VP_4244_HS_v2.fastq 124681
+IonXpress_004-VP_3143_HS_v2.fastq 147128
+IonXpress_003-VP_4366_HS_v2.fastq 128913
+IonXpress_001-VP_4251_HS_v2.fastq 152075
+IonXpress_002-VP_4913_HS_v2.fastq 190865
+IonXpress_006-VP_4255_HS_v2.fastq 129939
+IonXpress_012-VP_3462_HS_v2.fastq 128913
+IonXpress_008-VP_4246_HS_v2.fastq 156107
+IonXpress_009-VP_4240_HS_v2.fastq 187975
+IonXpress_013-VP_4377_HS_v2.fastq 187450
+IonXpress_015-VP_4264_HS_v2.fastq 197545
+IonXpress_019-VP_3438_HS_v2.fastq 131822
+IonXpress_018-VP_3434_HS_v2.fastq 143263
+IonXpress_016-VP_4253_HS_v2.fastq 217264
+IonXpress_014-VP_3778_HS_v2.fastq 372405
+IonXpress_021-VP_3144_HS_v2.fastq 159936
+IonXpress_024-VP_3442_HS_v2.fastq 165423
+IonXpress_022-VP_4353_HS_v2.fastq 229796
+IonXpress_023-VP_3592_HS_v2.fastq 209883
+IonXpress_026-VP_3436_HS_v2.fastq 151165
+IonXpress_025-VP_4222_HS_v2.fastq 155182
+IonXpress_027-VP_4289_HS_v2.fastq 167970
+IonXpress_030-VP_3444_HS_v2.fastq 135807
+IonXpress_028-VP_4292_HS_v2.fastq 212247
+IonXpress_031-VP_4236_HS_v2.fastq 207352
+IonXpress_029-VP_4224_HS_v2.fastq 168711
+IonXpress_032-VP_4364_HS_v2.fastq 150511
+IonXpress_041-VP_3772_HS_v2.fastq 162175
+IonXpress_042-VP_3774_HS_v2.fastq 318857
+IonXpress_003-B306.fastq 426076
+IonXpress_002-B305.fastq 449971
+IonXpress_001-B301.fastq 582141
+IonXpress_004-B309.fastq 605916
+IonXpress_005-B312.fastq 490676
+IonXpress_006-B313.fastq 446015
+IonXpress_008-B317.fastq 495926
+IonXpress_007-B316.fastq 505879
+IonXpress_010-B326.fastq 402224
+IonXpress_009-B324.fastq 612220
+IonXpress_011-B331.fastq 487947
+IonXpress_012-B332.fastq 562482
+IonXpress_014-B334.fastq 450716
+IonXpress_013-B333.fastq 544181
+IonXpress_015-B335.fastq 634558
+IonXpress_018-B340.fastq 303838
+IonXpress_016-B336.fastq 572029
+IonXpress_017-B339.fastq 547363
+IonXpress_019-B342.fastq 408330
+IonXpress_022-B346.fastq 380321
+IonXpress_021-B345.fastq 423785
+IonXpress_020-B343.fastq 473408
+IonXpress_023-B348.fastq 437842
+IonXpress_024-B349.fastq 491216
+IonXpress_025-B351_26.fastq 488877
+IonXpress_026-B351_27.fastq 490341
+IonXpress_027-B354.fastq 546403
+IonXpress_028-B355.fastq 543887
+IonXpress_029-B355_2.fastq 537129
+IonXpress_031-B360.fastq 594747
+IonXpress_030-B356.fastq 630386
+IonXpress_032-B363.fastq 619985
+IonXpress_033-B364.fastq 813173
+IonXpress_035-B375.fastq 524499
+IonXpress_036-B393.fastq 571754
+IonXpress_034-B368.fastq 623532
+IonXpress_037-B399.fastq 586794
+IonXpress_038-B403.fastq 438348
+classification
+noise                     54038
+low_depth                  2972
+uncertain_tumor_signal       35
+uncertain                    21
+below_vaf_threshold          13
+somatic_candidate             3
+germline_het_candidate        1
+Name: count, dtype: int64                          sample tissue  ...  outlier_rate  qc_flag
+30           IonXpress_018-B340  tumor  ...      0.080940     True
+31  IonXpress_018-VP_3434_HS_v2  blood  ...      0.025788     True
+36  IonXpress_021-VP_3144_HS_v2  blood  ...      0.005495    False
+
+[3 rows x 9 columns]
+421                  rank  team_rank  dmytro_rank
+rank         1.000000   0.958482     0.945483
+team_rank    0.958482   1.000000     0.908950
+dmytro_rank  0.945483   0.908950     1.000000

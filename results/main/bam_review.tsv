@@ -1,0 +1,5 @@
+sample	gene	chrom	start	primary_overlap	spanning	exact_at_locus	fastq_depth	fastq_alt	alt_at_locus	alt_outside_overlap	alt_overlap_unresolved
+IonXpress_018-B340	PIK3CA	chr3	178916856	1572	1517	1333	1352	177	169	8	0
+IonXpress_001-VP_4251_HS_v2	PTEN	chr10	89720811	564	512	383	397	195	186	9	0
+IonXpress_018-B340	PIK3CA	chr3	178916780	1548	1540	1202	1348	116	96	2	18
+IonXpress_018-B340	MET	chr7	116411895	737	710	583	617	74	70	4	0

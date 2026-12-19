@@ -8,6 +8,7 @@ run length in the reads differs from hg19, rank the least stable regions, and cl
 change as **noise**, **germline**, **somatic** or **unresolved**. A bonus model predicts noisy runs from sequence alone.
 
 <!-- SUMMARY-START -->
+
 ## Summary
 
 - **Panel:** 430 homopolymers ≥ 4 bp in 210 amplicons; 421 measurable in ≥ 10 of 67 samples.
@@ -21,29 +22,30 @@ change as **noise**, **germline**, **somatic** or **unresolved**. A bonus model 
 
 ### Official results
 
-| File | Contents |
-|---|---|
-| [results/submission/hotspots.bed](results/submission/hotspots.bed) | Observed non-reference run lengths in the ALT example format |
-| [results/submission/regions.tsv](results/submission/regions.tsv) | Cohort statistics, rank, bootstrap CI and reliability category per locus |
-| [results/submission/classification.tsv](results/submission/classification.tsv) | Final-class counts and strongest call per allele |
-| [results/submission/candidate_evidence.tsv](results/submission/candidate_evidence.tsv) | Evidence for every non-noise signal |
-| [results/submission/presentation.pdf](results/submission/presentation.pdf) | Eight slides for the defence |
-| [notebooks/](notebooks/) | 01 warm-up · 02 main analysis · 03 machine learning (executed) |
+| File                                                                                   | Contents                                                                 |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [results/submission/hotspots.bed](results/submission/hotspots.bed)                     | Observed non-reference run lengths in the ALT example format             |
+| [results/submission/regions.tsv](results/submission/regions.tsv)                       | Cohort statistics, rank, bootstrap CI and reliability category per locus |
+| [results/submission/classification.tsv](results/submission/classification.tsv)         | Final-class counts and strongest call per allele                         |
+| [results/submission/candidate_evidence.tsv](results/submission/candidate_evidence.tsv) | Evidence for every non-noise signal                                      |
+| [results/submission/presentation.pdf](results/submission/presentation.pdf)             | Eight slides for the defence                                             |
+| [notebooks/](notebooks/)                                                               | 01 warm-up · 02 main analysis · 03 machine learning (executed)           |
 
 ### Top-10 unstable homopolymers
 
-| # | Gene | Run | Locus (hg19, 1-based) | Median | 95% CI | Mean ± SD | CV | Category |
-|---:|---|---|---|---:|---|---|---:|---|
-| 1 | ERBB4 | A14 | chr2:212578380 | 96.0% | 94.7%–96.9% | 94.7% ± 4.1% | 0.04 | consistently unstable |
-| 2 | NPM1 | T13 | chr5:170837514 | 85.4% | 82.9%–88.1% | 84.5% ± 5.8% | 0.07 | consistently unstable |
-| 3 | ATM | T8 | chr11:108204734 | 45.6% | 44.1%–48.0% | 46.3% ± 7.0% | 0.15 | consistently unstable |
-| 4 | ATM | T8 | chr11:108204718 | 39.5% | 37.5%–40.4% | 39.3% ± 5.0% | 0.13 | consistently unstable |
-| 5 | PDGFRA | G4 | chr4:55144124 | 37.9% | 36.4%–40.6% | 35.3% ± 8.3% | 0.24 | consistently unstable |
-| 6 | ATM | T8 | chr11:108225629 | 33.4% | 31.7%–35.3% | 34.7% ± 6.3% | 0.18 | consistently unstable |
-| 7 | SMAD4 | T7 | chr18:48575747 | 27.2% | 26.1%–28.7% | 27.7% ± 3.9% | 0.14 | consistently unstable |
-| 8 | PTEN | T8 | chr10:89711856 | 26.2% | 25.3%–26.5% | 26.8% ± 4.1% | 0.15 | consistently unstable |
-| 9 | PTEN | T8 | chr10:89711834 | 25.3% | 24.2%–25.8% | 28.4% ± 8.6% | 0.30 | consistently unstable |
-| 10 | SMARCB1 | A7 | chr22:24134057 | 24.4% | 21.7%–26.8% | 25.3% ± 7.6% | 0.30 | consistently unstable |
+|   # | Gene    | Run | Locus (hg19, 1-based) | Median | 95% CI      | Mean ± SD    |   CV | Category              |
+| --: | ------- | --- | --------------------- | -----: | ----------- | ------------ | ---: | --------------------- |
+|   1 | ERBB4   | A14 | chr2:212578380        |  96.0% | 94.7%–96.9% | 94.7% ± 4.1% | 0.04 | consistently unstable |
+|   2 | NPM1    | T13 | chr5:170837514        |  85.4% | 82.9%–88.1% | 84.5% ± 5.8% | 0.07 | consistently unstable |
+|   3 | ATM     | T8  | chr11:108204734       |  45.6% | 44.1%–48.0% | 46.3% ± 7.0% | 0.15 | consistently unstable |
+|   4 | ATM     | T8  | chr11:108204718       |  39.5% | 37.5%–40.4% | 39.3% ± 5.0% | 0.13 | consistently unstable |
+|   5 | PDGFRA  | G4  | chr4:55144124         |  37.9% | 36.4%–40.6% | 35.3% ± 8.3% | 0.24 | consistently unstable |
+|   6 | ATM     | T8  | chr11:108225629       |  33.4% | 31.7%–35.3% | 34.7% ± 6.3% | 0.18 | consistently unstable |
+|   7 | SMAD4   | T7  | chr18:48575747        |  27.2% | 26.1%–28.7% | 27.7% ± 3.9% | 0.14 | consistently unstable |
+|   8 | PTEN    | T8  | chr10:89711856        |  26.2% | 25.3%–26.5% | 26.8% ± 4.1% | 0.15 | consistently unstable |
+|   9 | PTEN    | T8  | chr10:89711834        |  25.3% | 24.2%–25.8% | 28.4% ± 8.6% | 0.30 | consistently unstable |
+|  10 | SMARCB1 | A7  | chr22:24134057        |  24.4% | 21.7%–26.8% | 25.3% ± 7.6% | 0.30 | consistently unstable |
+
 <!-- SUMMARY-END -->
 
 ## Quick start
@@ -55,16 +57,16 @@ make all DATA=data/raw                          # the complete analysis, ~1 h on
 make test                                       # pytest (python -m pytest -q tests)
 ```
 
-| Target | What it runs | Output |
-|---|---|---|
-| `make warmup` | homopolymer catalogue (`src/warmup.py`) | `results/warmup/` |
-| `make main` | primary analysis: exact-flank counts, background screen, ranking (`src/main.py`) | `results/main/` (private) |
-| `make alignment` | independent BAM-based measurement (minimap2 via `mappy`) | `results/alignment/` (private) |
-| `make validation` | evidence reconciliation and BAM check, final classes, null calibration, false-negative benchmark | `results/main_summary/` |
-| `make ml` | noise model, nested validation, calibration, panel predictions | `results/ml/` |
-| `make figures notebooks` | figures and executed notebooks | `results/figures/`, `notebooks/` |
-| `make submission` | jury files, slides, the summary block of this README | `results/submission/` |
-| `make all` | everything above, in dependency order, then the tests | |
+| Target                   | What it runs                                                                                     | Output                           |
+| ------------------------ | ------------------------------------------------------------------------------------------------ | -------------------------------- |
+| `make warmup`            | homopolymer catalogue (`src/warmup.py`)                                                          | `results/warmup/`                |
+| `make main`              | primary analysis: exact-flank counts, background screen, ranking (`src/main.py`)                 | `results/main/` (private)        |
+| `make alignment`         | independent BAM-based measurement (minimap2 via `mappy`)                                         | `results/alignment/` (private)   |
+| `make validation`        | evidence reconciliation and BAM check, final classes, null calibration, false-negative benchmark | `results/main_summary/`          |
+| `make ml`                | noise model, nested validation, calibration, panel predictions                                   | `results/ml/`                    |
+| `make figures notebooks` | figures and executed notebooks                                                                   | `results/figures/`, `notebooks/` |
+| `make submission`        | jury files, slides, the summary block of this README                                             | `results/submission/`            |
+| `make all`               | everything above, in dependency order, then the tests                                            |                                  |
 
 A step whose outputs are newer than its inputs is skipped. No external binaries are needed: alignment uses
 minimap2 through `mappy`; sorting and indexing use the samtools code bundled in `pysam`.
@@ -86,6 +88,7 @@ tests/               pytest suite
 ```
 
 <!-- ALT-WARMUP-START -->
+
 ## Warm-up
 
 ### Objective
@@ -236,16 +239,16 @@ CIGAR string (aligners place homopolymer indels anywhere in the run). Each read 
 either orientation. Depth is the number of such reads. Duplicates are not removed (amplicon data).
 Sensitivity checks repeat the count with 7-base flanks and with Q20 bases only.
 
-| Stage | Modules |
-|---|---|
-| Inputs and read counting | [inputs](src/inputs.py), [counting](src/counting.py) |
-| Measurements and population annotation | [observations](src/observations.py), [annotations](src/annotations.py) |
-| Background screen | [screening](src/screening.py) |
-| Ranking, bootstrap, reliability categories | [cohort](src/cohort.py), [stability](src/stability.py) |
-| Candidate review (local haplotype alignment, Q20) | [review](src/review.py) |
-| Evidence reconciliation, BAM check | [finalize](src/finalize.py), [evidence](src/evidence.py), [bam_review](src/bam_review.py) |
-| Final classes: detection → origin | [final_calls](src/final_calls.py) |
-| Exports, Excel, aggregate tables, submission | [report](src/report.py), [workbook](src/workbook.py), [summary](src/summary.py), [submission](src/submission.py), [presentation](src/presentation.py) |
+| Stage                                             | Modules                                                                                                                                               |
+| ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Inputs and read counting                          | [inputs](src/inputs.py), [counting](src/counting.py)                                                                                                  |
+| Measurements and population annotation            | [observations](src/observations.py), [annotations](src/annotations.py)                                                                                |
+| Background screen                                 | [screening](src/screening.py)                                                                                                                         |
+| Ranking, bootstrap, reliability categories        | [cohort](src/cohort.py), [stability](src/stability.py)                                                                                                |
+| Candidate review (local haplotype alignment, Q20) | [review](src/review.py)                                                                                                                               |
+| Evidence reconciliation, BAM check                | [finalize](src/finalize.py), [evidence](src/evidence.py), [bam_review](src/bam_review.py)                                                             |
+| Final classes: detection → origin                 | [final_calls](src/final_calls.py)                                                                                                                     |
+| Exports, Excel, aggregate tables, submission      | [report](src/report.py), [workbook](src/workbook.py), [summary](src/summary.py), [submission](src/submission.py), [presentation](src/presentation.py) |
 
 ### Cohort statistics and ranking
 
@@ -258,13 +261,13 @@ Q20, depth ≥ 50 and flagged-sample-excluded medians. CV is undefined at a zero
 
 `region_category` turns this into a reliability call (threshold 5% wrong-length reads):
 
-| Category | Rule |
-|---|---|
-| `consistently_unstable` | bootstrap 95% CI of the median lies above 5% |
-| `potentially_unstable` | the CI reaches 5%, its lower bound does not |
-| `quality_sensitive` | unstable overall, but below 5% when only Q20 bases count (and at least halved) |
-| `stable` | the whole CI lies below 5% |
-| `insufficient_coverage` | fewer than ten samples with ≥ 30 usable reads |
+| Category                | Rule                                                                           |
+| ----------------------- | ------------------------------------------------------------------------------ |
+| `consistently_unstable` | bootstrap 95% CI of the median lies above 5%                                   |
+| `potentially_unstable`  | the CI reaches 5%, its lower bound does not                                    |
+| `quality_sensitive`     | unstable overall, but below 5% when only Q20 bases count (and at least halved) |
+| `stable`                | the whole CI lies below 5%                                                     |
+| `insufficient_coverage` | fewer than ten samples with ≥ 30 usable reads                                  |
 
 Long runs (≥ 7 bp) rarely have spanning reads with all-Q20 bases; their Q20 check is not possible and is noted
 in `category_note`.
@@ -288,22 +291,22 @@ correction over the whole family (skipped eligible tests count as p = 1). See
 
 **1. Detection — is it different from the technical background?**
 
-| Status | Rule | Final class |
-|---|---|---|
-| background | within the same-tissue background (or depth 30–99 without a tail signal) | noise |
-| strand_artifact | significant, but the excess is on one read direction: VAF ratio > 3× (Fisher p < 0.01), or one direction significant (p < 0.001) while the other is at background (p ≥ 0.05) | noise |
-| insufficient | depth < 30, fewer than ten peers, or < 20 reads on one direction | unresolved |
-| weak_signal | borderline BH (q 0.01–0.05), depth 30–99 tail test, or VAF < 3% | unresolved |
-| high_background | significant at a locus whose own noise is ≥ 30% | unresolved |
-| signal | BH q < 0.01, VAF ≥ 3%, support on both directions | → origin |
+| Status          | Rule                                                                                                                                                                         | Final class |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| background      | within the same-tissue background (or depth 30–99 without a tail signal)                                                                                                     | noise       |
+| strand_artifact | significant, but the excess is on one read direction: VAF ratio > 3× (Fisher p < 0.01), or one direction significant (p < 0.001) while the other is at background (p ≥ 0.05) | noise       |
+| insufficient    | depth < 30, fewer than ten peers, or < 20 reads on one direction                                                                                                             | unresolved  |
+| weak_signal     | borderline BH (q 0.01–0.05), depth 30–99 tail test, or VAF < 3%                                                                                                              | unresolved  |
+| high_background | significant at a locus whose own noise is ≥ 30%                                                                                                                              | unresolved  |
+| signal          | BH q < 0.01, VAF ≥ 3%, support on both directions                                                                                                                            | → origin    |
 
 **2. Origin of a detected signal** (no matched normals: germline and somatic are predicted classes)
 
-| Class | Evidence |
-|---|---|
-| germline | blood at VAF 30–70% or ≥ 85%; or a common population allele (AF ≥ 1%); or carried at ≥ 20% by other blood samples |
-| somatic | tumor, excess ≥ 3 pp over background, ≥ 5 clean blood controls, no population flag; a tumor VAF ≥ 30% outside the germline bands (35–65%, ≥ 85%) is kept as a low-confidence somatic call rather than excluded. With a confirmed pair (`ALT_PAIRS`), zero support in the matched normal at depth ≥ 100 |
-| unresolved | conflicting population sources, germline-compatible tumor VAF without other evidence, blood signals outside germline VAF (mosaicism/CHIP), too few controls, too small an excess |
+| Class      | Evidence                                                                                                                                                                                                                                                                                               |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| germline   | blood at VAF 30–70% or ≥ 85%; or a common population allele (AF ≥ 1%); or carried at ≥ 20% by other blood samples                                                                                                                                                                                      |
+| somatic    | tumor, excess ≥ 3 pp over background, ≥ 5 clean blood controls, no population flag; a tumor VAF ≥ 30% outside the germline bands (35–65%, ≥ 85%) is kept as a low-confidence somatic call rather than excluded. With a confirmed pair (`ALT_PAIRS`), zero support in the matched normal at depth ≥ 100 |
+| unresolved | conflicting population sources, germline-compatible tumor VAF without other evidence, blood signals outside germline VAF (mosaicism/CHIP), too few controls, too small an excess                                                                                                                       |
 
 **Confidence** is graded separately for the signal and for its origin (High / Moderate / Low / Insufficient);
 `confidence` is the weaker of the two. Signal confidence drops with missing or contradicting Q20 support,
@@ -381,10 +384,3 @@ including signals seen by one method only.
   alignment-based counting is used as an independent check, not as ground truth.
 - Population annotation: gnomAD v2.1 (exomes + genomes) cache, UCSC snp151Common and an archived dbSNP/gnomAD
   snapshot; conflicting sources are flagged and left unresolved. A missing frequency does not prove rarity.
-
-## Privacy
-
-`results/main/` and `results/alignment/` contain per-sample tables and stay private (gitignored).
-The submission, the notebooks and `results/main_summary/` contain aggregate data only; `make submission`
-fails if a file contains FASTQ sample identifiers. Earlier commits contain sequencing inputs: keep the
-repository private and share the `results/submission/` folder or `make review-package` archive instead.
