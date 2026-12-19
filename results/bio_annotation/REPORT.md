@@ -7,7 +7,9 @@ the main analysis produces.
 
 Code: `src/bio_consequence.py` (logic) and `src/bio_annotation.py` (data and outputs).
 Config: `config/bio_annotation.yaml`. Tests: `tests/test_bio_annotation.py`.
-Figure: `results/figures/bio/01_biological_context.png`.
+[Summary](summary.tsv) · [Loci](loci.tsv) · [Transcript consequences](consequences.tsv) · [VEP comparisons](vep_comparison.tsv)
+
+![Biological context of panel homopolymers](../figures/bio/01_biological_context.png)
 
 ## 1. Audit of the data and the existing pipeline
 
@@ -134,7 +136,10 @@ doesn't make a call more or less credible.
 ## 6. Regression testing and comparison with VEP
 
 * **Ensembl VEP** (REST, same assembly) was run on a representative set: every locus at ±1,
-  plus coding loci at ±2 and ±3, giving 6,881 variant × transcript comparisons.
+  plus coding loci at ±2 and ±3. Of 1,996 requested locus × length changes, 1,247 (62.5 %)
+  had at least one matching transcript in the observed-length table. The other 749 are
+  excluded from agreement calculations. The 1,247 matched changes yielded 6,881
+  variant × transcript comparisons.
   * Where this layer gives a consequence (6,337), the headline consequence agrees with
     VEP **in 100 % of comparisons** (frameshift 2,894, intron 2,134, non-coding exon 883,
     3′ UTR 282, in-frame 128, 5′ UTR 16).

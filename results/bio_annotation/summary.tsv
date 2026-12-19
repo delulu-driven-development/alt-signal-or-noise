@@ -50,7 +50,10 @@ reads	reads measured across all loci and samples (existing pipeline)	36229679
 uncertainty	loci where +-1 base gives a frameshift in a canonical CDS (any gene)	273
 uncertainty	loci whose plausible altered lengths (>=1% of reads) differ in consequence (canonical)	0
 uncertainty	loci whose observed altered lengths (any read) differ in consequence (canonical)	36
+vep	requested locus x length changes	1996
+vep	locus x length changes with a transcript comparison	1247
+vep	locus x length changes without a transcript comparison	749
 vep	variant x transcript comparisons	6881
 vep	comparisons where we give a consequence	6337
 vep	agreement on headline consequence	1.0
-runtime	seconds (with warm cache)	10.5
+runtime	seconds (with warm cache)	7.7

@@ -383,14 +383,15 @@ what each length change would do *if it were real*. It annotates every locus × 
 (GENCODE 19 gene set) × observed length.
 
 - **Method:** it rebuilds each transcript from hg19 (263/263 complete CDSs identical to Ensembl) and
-  re-translates it. The result agrees with Ensembl VEP in 100 % of 6,337 comparisons where it gives a
-  consequence.
+  re-translates it. Of 1,996 requested locus × length changes, 1,247 had a matching
+  transcript comparison. Headline categories agreed with VEP in all 6,337 determined
+  comparisons out of 6,881 transcript comparisons.
 - **Coverage:** 273 of the 448 runs (61 %) sit in a canonical coding sequence, and every one of them
   would become a frameshift with ±1 base.
 - **Examples:** the germline PTEN A6 +1 is p.Asn323LysfsTer2, and both PIK3CA somatic calls truncate
   the protein about 1,000 amino acids early.
-- **Does not change the analysis:** it reads `results/main_summary/` and writes only to
-  `results/bio_annotation/`. The calls, classes and ranks are identical with it on or off.
+- **Does not change the analysis:** it reads `results/main_summary/` and writes tables to
+  `results/bio_annotation/` and a [figure](results/figures/bio/01_biological_context.png). The calls, classes and ranks are identical with it on or off.
 
 Details, limitations and the coverage table: [`results/bio_annotation/REPORT.md`](results/bio_annotation/REPORT.md).
 

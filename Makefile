@@ -37,9 +37,9 @@ MAIN_SRC := src/main.py src/inputs.py src/counting.py src/observations.py src/an
 NOTEBOOKS := notebooks/01_warmup.ipynb notebooks/02_main_task.ipynb notebooks/03_ml.ipynb
 
 .PHONY: all warmup main alignment validation ml figures notebooks submission test \
-        index align coverage metrics cohort popfreq classify review-package clean-main bio
+        index align coverage metrics cohort popfreq classify review-package clean-main bio bio-optional
 
-all: warmup main alignment validation ml figures notebooks submission bio test
+all: warmup main alignment validation ml figures notebooks submission bio-optional test
 
 # --- warm-up ----------------------------------------------------------------------------------------
 warmup: $(WARMUP)
@@ -131,9 +131,12 @@ submission:
 
 # --- optional biological consequence layer (downstream only; reads results/main_summary) -----------
 # Never changes the outputs above. A failure here is reported but does not stop `make all`.
+bio-optional: main
+	-$(MAKE) bio
+
 bio:
 ifeq ($(BIO),1)
-	-$(PY) -m src.bio_annotation
+	$(PY) -m src.bio_annotation
 else
 	@echo "bio annotation skipped (BIO=0)"
 endif
