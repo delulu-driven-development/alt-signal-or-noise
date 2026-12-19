@@ -21,6 +21,16 @@ sites = pd.concat(
     ],
     ignore_index=True,
 )
+sites = sites.merge(
+    pd.read_table(root / "results/main_summary/flank_audit.tsv"),
+    on=["chromosome", "start", "end"],
+    how="left",
+    validate="1:1",
+)
+if sites.hg19_matches9.isna().any():
+    raise ValueError("Refresh hg19 flank audit")
+sites["ambiguous9"] = sites.hg19_matches9 > 1
+sites["near_edge_5bp"] = sites.in_primer
 sites["rank"] = sites.index + 1
 files = sorted((root / "data").glob("*/*.fastq"))
 anchors = []
@@ -88,7 +98,23 @@ def count(path):
     return reads, counts
 
 
+def check_inputs(paths):
+    import hashlib
+
+    inventory = "\n".join(sorted(f.parent.name + "/" + f.name for f in paths))
+    if (
+        hashlib.sha256(inventory.encode()).hexdigest()
+        != "ab577b274de59616bc5221033fbb031312f50e847046100fa7b6a6a1eef01d4e"
+    ):
+        raise ValueError("Expected complete 29 blood / 38 tumor input manifest")
+    for f in paths:
+        with f.open("rb") as stream:
+            if stream.read(1) != b"@":
+                raise ValueError("Missing FASTQ payload. Check Git LFS.")
+
+
 def main():
+    check_inputs(files)
     out.mkdir(exist_ok=True, parents=True)
     if (
         not files
@@ -98,6 +124,8 @@ def main():
         raise ValueError("Expected distinct blood and tumor FASTQ names")
     with ProcessPoolExecutor(5) as pool:
         samples = list(pool.map(count, files))
+    if sum(n for n, _ in samples) != 24936275:
+        raise ValueError("Incomplete cohort read count")
     report(sites, files, samples, out)
 
 
@@ -211,6 +239,25 @@ def reference_table():
     return matches
 
 
+def normalize_alt(value):
+    return "" if value == "-" else value
+
+
+def peer_mask(blood, depth, j):
+    peer = (blood == blood[j]) & (depth >= 30)
+    peer[j] = False
+    return peer
+
+
+def primary_depth(c, i):
+    return sum(n for (k, d, l), n in c.items() if k == i and d < 2)
+
+
+def tissue_summary(df, keys):
+    groups = df.groupby(keys).nonref_fraction
+    return groups.count(), groups.median().where(groups.count() >= 10)
+
+
 def validate(var, df, samples, keys):
 
     # Compare independent denominators for the sensitivity filters.
@@ -253,7 +300,8 @@ def validate(var, df, samples, keys):
         if (
             locus is None
             or row.ref_allele != locus.sequence
-            or row.alt_allele != locus.nucleotide * (locus.length + row.delta)
+            or normalize_alt(row.alt_allele)
+            != locus.nucleotide * (locus.length + row.delta)
         ):
             continue
         annotations[chrom, int(start), row.delta] = (row.rsid, row.gnomad_af)
@@ -263,6 +311,22 @@ def validate(var, df, samples, keys):
             for k in zip(var.chrom, var.start, var.delta)
         )
     )
+    pop = pd.read_table(root / "results/main_summary/gnomad_counts.tsv")
+    parts = pop.hp_id.str.split("_", expand=True)
+    pop["chrom"] = parts[1]
+    pop["start"] = parts[2].astype(int)
+    pop["delta"] = pop.change.str[3:].astype(int) * np.where(
+        pop.change.str.startswith("del"), -1, 1
+    )
+    pop["combined_af"] = pop.ac / pop.an
+    cols = ["ac", "an", "combined_af", "variant_id"]
+    extra = var[["chrom", "start", "delta"]].join(
+        pop.set_index(["chrom", "start", "delta"])[cols],
+        on=["chrom", "start", "delta"],
+        validate="m:1",
+    )
+    var[cols] = extra[cols]
+    var["af_conflict"] = (var.population_af - var.combined_af).abs() > 0.10
     # Include zero-support samples in per-allele cohort denominators.
     callable_df = df[df.depth >= 30]
     denominators = callable_df.groupby(keys).agg(
@@ -287,6 +351,11 @@ def validate(var, df, samples, keys):
         frame[col] = frame[col].fillna(0).astype(int)
     frame["prevalence"] = frame.positive / frame.eligible.replace(0, np.nan)
     frame["pooled_vaf"] = frame.alt_reads / frame.total_depth.replace(0, np.nan)
+    frame = frame.merge(
+        var[keys + ["delta", *cols, "af_conflict"]].drop_duplicates(),
+        on=keys + ["delta"],
+        validate="1:1",
+    )
     return frame.sort_values(["chrom", "start", "delta"])
 
 
@@ -350,6 +419,10 @@ def classify(var, tests):
         ["depth below 100", "few peers"],
         default="background or weak support",
     )
+    var.loc[(var.q_value < 0.01) & (var.vaf < 0.03), ["classification", "reason"]] = [
+        "below_vaf_threshold",
+        "BH screen passed, VAF below 3%",
+    ]
     var["strand_p"] = np.nan
     var["direction_qc"] = "untested"
     for r in var[(var.q_value < 0.01) & (var.vaf >= 0.03)].itertuples():
@@ -368,6 +441,8 @@ def classify(var, tests):
         if qc != "pass":
             if r.tissue == "tumor":
                 label = "uncertain_tumor_signal"
+        elif getattr(r, "af_conflict", False):
+            reason = "conflicting population sources"
         elif r.bg_rate >= 0.3:
             reason = "high background"
         elif 0.30 <= r.vaf <= 0.70 and r.bg_rate < 0.10:
@@ -379,6 +454,7 @@ def classify(var, tests):
             or r.controls_ge20pct
             or r.population_af >= 0.01
             or r.gnomad_af >= 0.01
+            or getattr(r, "combined_af", np.nan) >= 0.01
         ):
             reason = "control or population flag"
         elif r.vaf >= 0.30 or r.vaf - r.bg_rate < 0.03:
@@ -401,12 +477,7 @@ def report(sites, files, samples, out):
     for i, r in sites.iterrows():
         ref = r.length
         loc = (r.chromosome, r.start, r.end, r.gene, r.nucleotide, ref)
-        depth = np.array(
-            [
-                sum(n for (k, d, l), n in c.items() if k == i and d < 2)
-                for _, c in samples
-            ]
-        )
+        depth = np.array([primary_depth(c, i) for _, c in samples])
         blood = np.array([p.parent.name == "blood" for p in files])
         lengths = sorted(
             {l for _, c in samples for k, d, l in c if k == i and d < 2} | {ref}
@@ -443,8 +514,7 @@ def report(sites, files, samples, out):
                 bg = v[mask]
                 baseline = np.median(bg) if len(bg) else np.nan
                 recurrent = sum(bg >= 0.2)
-                peer = (blood == blood[j]) & (depth >= 30)
-                peer[j] = False
+                peer = peer_mask(blood, depth, j)
                 stats = background(v, depth, peer)
                 fd = forward_depth[j]
                 rd = depth[j] - fd
@@ -525,7 +595,7 @@ def report(sites, files, samples, out):
     alleles = validate(var, df, samples, keys)
     classify(var, tests)
     meta = sites.rename(columns={"chromosome": "chrom"}).set_index(["chrom", "start"])[
-        ["panel_set", "in_primer"]
+        ["panel_set", "near_edge_5bp", "hg19_matches9", "ambiguous9"]
     ]
     var = var.join(meta, on=["chrom", "start"])
     original = df.join(meta, on=["chrom", "start"])
@@ -542,7 +612,13 @@ def report(sites, files, samples, out):
     qc["eligible_sites"] = qc["sample"].map(
         df[df.depth >= 100].groupby("sample").size()
     )
-    qc["outlier_rate"] = qc.outlier / qc.eligible_sites.replace(0, np.nan)
+    hits = var[(var.q_value < 0.01) & (var.vaf >= 0.03)].drop_duplicates(
+        ["sample", "chrom", "start"]
+    )
+    qc["outlier_loci"] = (
+        qc["sample"].map(hits.groupby("sample").size()).fillna(0).astype(int)
+    )
+    qc["outlier_rate"] = qc.outlier_loci / qc.eligible_sites.replace(0, np.nan)
     grouped = qc.groupby("tissue").outlier_rate
     qc["qc_flag"] = qc.outlier_rate > grouped.transform(
         lambda x: x.quantile(0.75) + 3 * (x.quantile(0.75) - x.quantile(0.25))
@@ -595,7 +671,15 @@ def report(sites, files, samples, out):
         p90_nonref=("nonref_fraction", lambda x: x.quantile(0.9)),
     )
     for t in ["blood", "tumor"]:
-        cohort[t] = df[df.tissue == t].groupby(keys).nonref_fraction.median()
+        n, med = tissue_summary(df[df.tissue == t], keys)
+        cohort[t + "_n"] = n
+        cohort[t] = med
+    cohort["primary_rank"] = cohort.median_nonref.where(
+        (cohort.callable_samples >= 10)
+        & cohort.index.isin(
+            original[original.panel_set == "primary"].set_index(keys).index
+        )
+    ).rank(ascending=False, method="min")
     cohort["rank"] = cohort.median_nonref.where(cohort.callable_samples >= 10).rank(
         ascending=False, method="min"
     )
@@ -604,9 +688,9 @@ def report(sites, files, samples, out):
             df[df.depth >= 30].groupby(keys)[event + "_fraction"].median()
         )
     for name in ["flank7", "q20"]:
-        cohort[name + "_median"] = (
-            df[df[name + "_depth"] >= 30].groupby(keys)[name + "_nonref"].median()
-        )
+        valid = df[df[name + "_depth"] >= 30].groupby(keys)[name + "_nonref"]
+        cohort[name + "_n"] = valid.count().reindex(cohort.index, fill_value=0)
+        cohort[name + "_median"] = valid.median().where(valid.count() >= 10)
     # Robustness of ranking under depth changes and exclusion of flagged samples.
     for name, keep in [
         ("depth50", df.depth >= 50),
@@ -709,6 +793,22 @@ def report(sites, files, samples, out):
     review.to_csv(out / "review.tsv", sep="\t", index=False)
     best = regions.iloc[0]
     notes = [
+        (
+            "Screen only",
+            "BH q < 0.01 does not guarantee 1% FDR. Audit null simulation flagged 18 of 140 blocks. No confirmed somatic mutations.",
+        ),
+        (
+            "Shared reads",
+            "Two PIK3CA deletions co-occur on 20 of 1,176 jointly measurable reads. Treat them as dependent observations. MET loses all Q20 support.",
+        ),
+        (
+            "Mapping",
+            "ambiguous9 flags multiple possible hg19 matches with variable repeat length. Counts are panel measurements without genome-wide alignment.",
+        ),
+        (
+            "AF warning",
+            "UCSC and combined gnomAD differ by >10 percentage points for flagged alleles. Do not interpret these frequencies in isolation.",
+        ),
         (
             "Coverage",
             f"{len(files)} samples, {sum(n for n, _ in samples):,} reads, {len(sites)} runs including 18 boundary overlaps. {regions['rank'].count()} regions ranked.",
@@ -1032,6 +1132,9 @@ def compare():
             .drop(columns=["chrom"], errors="ignore")
             .merge(a[["hp_id", "chrom", "start"]], on="hp_id", validate="m:1")
         )
+        if name == "dmytro":
+            pooled = x.change.isin(["del2", "ins2"])
+            x.loc[pooled, "change"] = x.loc[pooled, "change"] + "plus"
         variants = variants.join(candidates(x, name), how="outer")
     # Choose the sample by the pre-existing local outlier metric, not by cross-method agreement.
     qc = pd.read_table(out / "qc.tsv")

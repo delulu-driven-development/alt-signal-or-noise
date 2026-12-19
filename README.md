@@ -146,6 +146,42 @@ clinical significance.
 
 ## Main problem
 
+### Audit corrections
+
+**Exploratory screen only.** In the independent null stress test, simulated
+beta-binomial noise (mean 0.04, rho 0.002, seed 584, five repetitions of
+the observed depth matrices) produced at least one BH rejection in 18 of
+140 blocks of 32 loci using fitted backgrounds. The nominal 0.01 cutoff
+does not establish 1% FDR. This experiment does not estimate real cohort
+accuracy. We separate 13 BH hits below 3% VAF as below_vaf_threshold.
+
+* Use primary_rank for the 430 primary runs (421 ranked). rank includes
+  boundary overlaps. near_edge_5bp is a distance proxy, not a primer map.
+  Tissue medians and P90 are suppressed below ten eligible samples.
+* [Reference audit](results/main_summary/flank_audit.tsv) counts exact 9-base
+  flank pairs on both orientations of hg19 with variable repeat length,
+  including zero. 113 pairs have multiple placements. ambiguous9 describes
+  a locus, not a mapping quality. This analysis does not perform full BAM
+  adjudication. With the same minimum of ten eligible samples, Q20 retains
+  369 loci and just three of the original top 20 remain in the Q20 top 20.
+* The 32 outliers span 31 loci. In the audit, the two PIK3CA deletions
+  co-occurred on 20 of 1,176 jointly spanning reads (71 and 121 single
+  events, 964 neither). These signals are dependent. MET is quality-sensitive.
+* [AC and AN](results/main_summary/gnomad_counts.tsv) come from the main-task
+  d850eb8 gnomAD cache, exome and genome counts combined. combined_af is
+  AC/AN. af_conflict flags absolute differences above 0.10 from UCSC.
+  ERBB4 and NPM1 +2 have UCSC frequencies above 97% but combined AF below
+  0.22%. Treat flagged records as unresolved. Missing evidence is not zero.
+* The supplementary comparison keeps pooled Dmytro tails separate from
+  exact two-base changes. Do not infer exact tail agreement from missing calls.
+
+**Integration note.** dev reverted the initial merge in 804025b. A routine
+merge may omit inherited files. Use a separate integration branch, restore
+the reverted content there, verify the full tree and confirm that
+`git check-ignore results/main/variants.tsv` succeeds before staging anything.
+Never distribute the full repository as a public artifact. Its history
+includes sequencing inputs. Use access-controlled delivery for sample data.
+
 ### Results for ALT
 
 | Deliverable | Contents |
@@ -211,7 +247,7 @@ Allele class columns count positive sample observations at **all** depths.
 The prevalence and pooled_vaf columns use only samples with depth ≥30
 and include eligible samples with no alternate reads. A region can contain
 multiple distinct changes and a change can receive different calls across
-samples. Noise means background-compatible. Low depth and unresolved
+samples. Noise denotes observations not selected by the screen, including weak support. Low depth and unresolved
 signals remain separate from biological candidates.
 
 ### Methods and limitations
@@ -255,7 +291,7 @@ Require ten remaining peers. Test depth >=100, support >=5. Apply BH at
 at depth >=100, padding skipped tests with p=1. These plug-in estimates
 are exploratory and do not establish calibrated clinical false discovery rates.
 
-SampleQC measures outliers per eligible site, including direction failures.
+SampleQC measures unique outlier loci per eligible site, including direction failures.
 Review records candidate status independently of sample-level and Q20 warnings.
 Inspect both before interpreting any candidate. Q20 selection can preferentially
 exclude indels. The orientation-specific medians use positive directional depth.

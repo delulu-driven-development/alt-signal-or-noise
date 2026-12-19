@@ -168,3 +168,82 @@ class Deliverables(unittest.TestCase):
             .median_nonref[r["rank"].notna()]
             .is_monotonic_decreasing
         )
+
+
+class AuditRegression(unittest.TestCase):
+    def test_peer_exclusion(self):
+        mask = m.peer_mask(
+            np.array([True, True, False, True]), np.array([100, 30, 100, 29]), 0
+        )
+        np.testing.assert_array_equal(mask, [False, True, False, False])
+
+    def test_denominator(self):
+        self.assertEqual(m.primary_depth({(1, d, 5): d + 1 for d in range(6)}, 1), 3)
+
+    def test_missing_inputs(self):
+        with self.assertRaises(ValueError):
+            m.check_inputs(m.files[:-1])
+
+    def test_suppression(self):
+        for n in (0, 1, 6, 9, 10):
+            frame = pd.DataFrame(
+                {"id": [1] * 10, "nonref_fraction": [0.2] * n + [np.nan] * (10 - n)}
+            )
+            count, value = m.tissue_summary(frame, ["id"])
+            self.assertEqual(count.iloc[0], n)
+            self.assertEqual(pd.isna(value.iloc[0]), n < 10)
+
+    def test_detection_boundaries(self):
+        rows = []
+        for depth, alt in [(99, 20), (100, 20), (10000, 299), (10000, 300)]:
+            rows.append(
+                {
+                    "depth": depth,
+                    "alt_count": alt,
+                    "vaf": alt / depth,
+                    "bg_n": 20,
+                    "bg_rate": 0.001,
+                    "rho": 0.0001,
+                    "forward_depth": depth // 2,
+                    "reverse_depth": depth - depth // 2,
+                    "forward": alt // 2,
+                    "reverse": alt - alt // 2,
+                    "tissue": "tumor",
+                    "controls": 29,
+                    "controls_ge20pct": 0,
+                    "population_af": np.nan,
+                    "gnomad_af": np.nan,
+                }
+            )
+        df = pd.DataFrame(rows)
+        m.classify(df, 4)
+        self.assertEqual(
+            df.classification.tolist(),
+            [
+                "low_depth",
+                "somatic_candidate",
+                "below_vaf_threshold",
+                "uncertain",  # 3% VAF minus 0.1% background is below the required excess.
+            ],
+        )
+
+    def test_population(self):
+        self.assertEqual(m.normalize_alt("-"), "")
+        self.assertEqual(m.normalize_alt("A"), "A")
+        tab = pd.read_table(m.root / "results/main_summary/alleles.tsv")
+        conflict = tab[(tab.delta == 2) & (tab.population_af > 0.97)]
+        self.assertEqual(set(conflict.gene), {"ERBB4", "NPM1"})
+        self.assertTrue(conflict.af_conflict.all())
+        np.testing.assert_allclose(conflict.combined_af, conflict.ac / conflict.an)
+
+    def test_public_summary(self):
+        path = m.root / "results/main_summary"
+        r = pd.read_table(path / "regions.tsv")
+        self.assertEqual(r.ambiguous9.sum(), 113)
+        self.assertFalse(r.loc[r.panel_set == "boundary", "primary_rank"].notna().any())
+        h = pd.read_table(path / "heat.tsv").merge(r, on=["chrom", "start"])
+        for t in ["blood", "tumor"]:
+            self.assertTrue(
+                h.loc[h[t + "_n"] < 10, [t, t + "50", t + "90"]].isna().all().all()
+            )
+        self.assertTrue(r.loc[r.q20_n < 10, "q20_median"].isna().all())
