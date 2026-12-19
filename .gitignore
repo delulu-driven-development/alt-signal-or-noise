@@ -2,7 +2,11 @@
 .idea/
 __pycache__/
 .DS_Store
-data/
+/data/**
+!/data/blood/
+!/data/tumor/
+!/data/blood/.gitkeep
+!/data/tumor/.gitkeep
 *.fastq
 *.fasta
 *.bam
