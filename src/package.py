@@ -59,7 +59,6 @@ src/ml_validate.py
 src/observations.py
 src/package.py
 src/popfreq.py
-src/presentation.py
 src/report.py
 src/review.py
 src/screening.py
@@ -159,7 +158,6 @@ results/submission/regions.tsv
 results/submission/classification.tsv
 results/submission/candidate_evidence.tsv
 results/submission/final_classes.tsv
-results/submission/presentation.pdf
 data/Homopolymer_Hotspots_Example.bed
 data/OncoPanel_Hotspot_210_Designed.bed
 data/hotspot_region_Ion_AmpliSeq_CHPv2_Hotspots.bed
