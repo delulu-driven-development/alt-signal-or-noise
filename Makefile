@@ -7,7 +7,6 @@
 #   make validation             # evidence reconciliation, final classes, null calibration, FN benchmark
 #   make ml                     # noise model, nested validation and calibration (results/ml)
 #   make figures notebooks      # PNGs and executed notebooks
-#   make submission             # results/submission: BED, regions, classification, evidence, slides
 #   make bio                    # optional biological consequence layer (results/bio_annotation); BIO=0 skips
 #   make test                   # pytest
 #
@@ -32,9 +31,9 @@ MMI     := $(REF).sr.mmi
 CONFIG  := config/config.yaml
 BED     := $(DATA)/OncoPanel_Hotspot_210_Designed.bed
 
-MAIN_SRC := src/main.py src/inputs.py src/counting.py src/observations.py src/annotations.py \
-            src/screening.py src/cohort.py src/review.py src/stability.py src/report.py \
-            src/workbook.py src/evidence.py
+MAIN_SRC := src/main/run.py src/shared/inputs.py src/main/counting.py src/main/observations.py src/main/annotations.py \
+            src/main/screening.py src/main/cohort.py src/main/review.py src/main/stability.py src/main/report.py \
+            src/main/workbook.py src/main/evidence.py
 NOTEBOOKS := notebooks/01_warmup.ipynb notebooks/02_main_task.ipynb notebooks/03_ml.ipynb
 
 .PHONY: all warmup main alignment validation ml figures notebooks submission test \
@@ -47,96 +46,96 @@ all: warmup main alignment validation ml figures test
 
 # --- warm-up ----------------------------------------------------------------------------------------
 warmup: $(WARMUP)
-$(WARMUP): src/warmup.py
-	$(PY) src/warmup.py
+$(WARMUP): src/warmup/catalog.py
+	$(PY) -m src.warmup.catalog
 
 main: $(MAIN)/COMPLETE.sha256
 $(MAIN)/COMPLETE.sha256: $(WARMUP) $(MAIN_SRC)
-	$(PY) src/main.py
+	$(PY) -m src.main.run
 
 # --- independent measurement on BAM alignments (cross-check and ML inputs) --------------------------
 alignment: coverage cohort classify
 index: $(MMI)
 $(MMI):
 	@test -f $(REF) || { echo "Missing $(REF). Run: git lfs pull && gzip -dk data/hg19.fasta.gz (or set DATA=...)"; exit 1; }
-	$(PY) src/align.py index
+	$(PY) -m src.alignment.align index
 
 align: $(ALN)/align_qc.tsv
-$(ALN)/align_qc.tsv: $(MMI) src/align.py
-	$(PY) src/align.py map
+$(ALN)/align_qc.tsv: $(MMI) src/alignment/align.py
+	$(PY) -m src.alignment.align map
 
 coverage: $(ALN)/coverage.tsv
-$(ALN)/coverage.tsv: $(ALN)/align_qc.tsv src/coverage.py
-	$(PY) src/coverage.py
+$(ALN)/coverage.tsv: $(ALN)/align_qc.tsv src/alignment/coverage.py
+	$(PY) -m src.alignment.coverage
 
 metrics: $(ALN)/hp_metrics.tsv
-$(ALN)/hp_metrics.tsv: $(ALN)/align_qc.tsv $(WARMUP) src/hp_lengths.py $(CONFIG)
-	$(PY) src/hp_lengths.py
+$(ALN)/hp_metrics.tsv: $(ALN)/align_qc.tsv $(WARMUP) src/alignment/hp_lengths.py $(CONFIG)
+	$(PY) -m src.alignment.hp_lengths
 
 cohort: $(ALN)/cohort_ranking.tsv
-$(ALN)/cohort_ranking.tsv: $(ALN)/hp_metrics.tsv src/cohort_stats.py $(CONFIG)
-	$(PY) src/cohort_stats.py
+$(ALN)/cohort_ranking.tsv: $(ALN)/hp_metrics.tsv src/alignment/cohort_stats.py $(CONFIG)
+	$(PY) -m src.alignment.cohort_stats
 
 # Network only on the first run; Ensembl and gnomAD answers are cached in $(ALN).
 popfreq: $(ALN)/hp_population_variants.tsv
-$(ALN)/hp_population_variants.tsv: $(WARMUP) src/popfreq.py
-	$(PY) src/popfreq.py
+$(ALN)/hp_population_variants.tsv: $(WARMUP) src/alignment/popfreq.py
+	$(PY) -m src.alignment.popfreq
 
 classify: $(ALN)/variants_classified.tsv
-$(ALN)/variants_classified.tsv: $(ALN)/hp_metrics.tsv $(ALN)/hp_population_variants.tsv src/classify.py $(CONFIG)
-	$(PY) src/classify.py
+$(ALN)/variants_classified.tsv: $(ALN)/hp_metrics.tsv $(ALN)/hp_population_variants.tsv src/alignment/classify.py $(CONFIG)
+	$(PY) -m src.alignment.classify
 
 # --- validation: evidence, final classes, null calibration, false-negative benchmark ----------------
 validation: $(MAIN)/classification.tsv $(SUMMARY)/null_calibration.tsv $(SUMMARY)/fn_metrics.tsv
 
-$(MAIN)/classification.tsv: $(MAIN)/COMPLETE.sha256 $(ALN)/variants_classified.tsv src/finalize.py \
-                            src/final_calls.py src/bam_review.py src/summary.py
-	$(PY) -m src.finalize --bam
+$(MAIN)/classification.tsv: $(MAIN)/COMPLETE.sha256 $(ALN)/variants_classified.tsv src/validation/finalize.py \
+                            src/validation/final_calls.py src/validation/bam_review.py src/validation/summary.py
+	$(PY) -m src.validation.finalize --bam
 
-$(SUMMARY)/null_calibration.tsv: $(MAIN)/COMPLETE.sha256 src/sensitivity.py src/screening.py
-	$(PY) -m src.sensitivity
+$(SUMMARY)/null_calibration.tsv: $(MAIN)/COMPLETE.sha256 src/validation/sensitivity.py src/main/screening.py
+	$(PY) -m src.validation.sensitivity
 
-$(SUMMARY)/fn_metrics.tsv: src/filter_benchmark.py src/screening.py src/final_calls.py
-	$(PY) -m src.filter_benchmark
+$(SUMMARY)/fn_metrics.tsv: src/validation/filter_benchmark.py src/main/screening.py src/validation/final_calls.py
+	$(PY) -m src.validation.filter_benchmark
 
 # --- machine learning ------------------------------------------------------------------------------
 ml: $(ML)/panel_predictions.tsv $(ML)/nested_metrics.tsv $(ML)/pilot/predictions.tsv
 
-$(ALN)/hp_metrics_ml.tsv: $(ALN)/align_qc.tsv src/ml_counts.py src/ml_features.py
-	$(PY) src/ml_counts.py
+$(ALN)/hp_metrics_ml.tsv: $(ALN)/align_qc.tsv src/ml/counts.py src/ml/features.py
+	$(PY) -m src.ml.counts
 
 $(ML)/noise_model.txt: $(ALN)/hp_metrics_ml.tsv $(ALN)/variants_classified.tsv $(ALN)/hp_metrics.tsv \
-                       src/ml_features.py src/ml_model.py src/ml_baseline.py src/ml_train.py $(CONFIG)
-	$(PY) src/ml_train.py
+                       src/ml/features.py src/ml/model.py src/ml/baseline.py src/ml/train.py $(CONFIG)
+	$(PY) -m src.ml.train
 
-$(ML)/nested_metrics.tsv: $(ML)/noise_model.txt src/ml_validate.py
-	$(PY) src/ml_validate.py
+$(ML)/nested_metrics.tsv: $(ML)/noise_model.txt src/ml/validate.py
+	$(PY) -m src.ml.validate
 
-$(ML)/calibrator.json: $(ML)/noise_model.txt src/ml_calibration.py
-	$(PY) src/ml_calibration.py
+$(ML)/calibrator.json: $(ML)/noise_model.txt src/ml/calibration.py
+	$(PY) -m src.ml.calibration
 
-$(ML)/panel_predictions.tsv: $(ML)/noise_model.txt $(ML)/calibrator.json src/ml_predict.py
-	$(PY) src/ml_predict.py --bed $(BED) -o $@
+$(ML)/panel_predictions.tsv: $(ML)/noise_model.txt $(ML)/calibrator.json src/ml/predict.py
+	$(PY) -m src.ml.predict --bed $(BED) -o $@
 
-$(ML)/pilot/predictions.tsv: $(ML)/nested_metrics.tsv $(ML)/calibrator.json src/ml_predict.py
-	$(PY) src/ml_predict.py --bed $(BED) --pilot-depths $(ML)/pilot/depths.tsv -o $@
+$(ML)/pilot/predictions.tsv: $(ML)/nested_metrics.tsv $(ML)/calibrator.json src/ml/predict.py
+	$(PY) -m src.ml.predict --bed $(BED) --pilot-depths $(ML)/pilot/depths.tsv -o $@
 
 # --- figures, notebooks, submission, tests ----------------------------------------------------------
 figures:
-	$(PY) src/ml_figures.py
-	$(PY) -m src.validation_figures
+	$(PY) -m src.ml.figures
+	$(PY) -m src.validation.figures
 
 notebooks: figures
 	$(PY) -m nbconvert --to notebook --execute --inplace $(NOTEBOOKS)
 
 submission:
-	$(PY) -m src.submission
+	$(PY) -m src.submission.build
 
 # --- optional biological consequence layer (downstream only; reads results/main_summary) -----------
 # Never changes the outputs above. A failure here is reported but does not stop `make all`.
 bio:
 ifeq ($(BIO),1)
-	$(PY) -m src.bio_annotation
+	$(PY) -m src.bio.annotation
 else
 	@echo "bio annotation skipped (BIO=0)"
 endif
@@ -145,7 +144,7 @@ test:
 	$(PY) -m pytest -q tests
 
 review-package:
-	$(PY) -m src.package
+	$(PY) -m src.submission.package
 
 clean-main:
 	rm -f $(MAIN)/COMPLETE.sha256 $(MAIN)/classification.tsv $(SUMMARY)/null_calibration.tsv $(SUMMARY)/fn_metrics.tsv

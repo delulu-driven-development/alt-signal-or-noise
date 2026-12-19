@@ -1,12 +1,12 @@
 import numpy as np
 
-from classify import bb_sf, fit_betabinom
+from src.alignment.classify import bb_sf, fit_betabinom
 
 
 def test_fit_recovers_rate_and_overdispersion():
     rng = np.random.default_rng(0)
     depth = np.full(200, 1000)
-    rates = rng.beta(2, 98, size=200)  # середнє 0.02, розкид між зразками
+    rates = rng.beta(2, 98, size=200)  # mean 0.02, between-sample spread
     alt = rng.binomial(depth, rates)
     p, rho = fit_betabinom(alt, depth)
     assert abs(p - 0.02) < 0.004

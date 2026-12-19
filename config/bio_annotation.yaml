@@ -1,4 +1,4 @@
-# Biological Consequence Annotation Layer (src/bio_annotation.py).
+# Biological Consequence Annotation Layer (src/bio/annotation.py).
 # Separate from config.yaml on purpose: config.yaml is a make prerequisite of the main
 # analysis, so editing it would trigger a rerun. This layer only reads existing outputs.
 

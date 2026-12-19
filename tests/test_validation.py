@@ -4,9 +4,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.cohort import categorize_regions
-from src.final_calls import Row, classify_final, detect, origin
-from src.screening import classify, predictive_rho
+from src.main.cohort import categorize_regions
+from src.main.screening import classify, predictive_rho
+from src.validation.final_calls import Row, classify_final, detect, origin
 
 BASE = dict(
     chrom="chr1", start=100, length=5, observed_length=4, delta=-1, gene="G", base="A", allele_id="HP1_4",
@@ -105,11 +105,7 @@ def test_region_categories():
 
 
 def test_ml_calibrators():
-    import sys
-    from pathlib import Path
-
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-    from ml_calibration import apply_calibrator, fit_calibrator
+    from src.ml.calibration import apply_calibrator, fit_calibrator
 
     pred = np.linspace(0.005, 0.3, 50)
     obs = pred * 1.5

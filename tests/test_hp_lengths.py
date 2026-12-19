@@ -1,11 +1,11 @@
 import pysam
 import pytest
 
-from hp_lengths import length_bin, measure_run, query_pos_at
+from src.alignment.hp_lengths import length_bin, measure_run, query_pos_at
 
 #            0         1         2
 #            0123456789012345678901234
-REF = "GATTACCAAAAAAGTCCGTAGCATG"  # A6 у [7, 13), ліва база 'C' (6), права 'G' (13)
+REF = "GATTACCAAAAAAGTCCGTAGCATG"  # A6 in [7, 13), left base 'C' (6), right 'G' (13)
 HEADER = pysam.AlignmentHeader.from_dict({"SQ": [{"SN": "chrT", "LN": 1000}]})
 
 
@@ -31,7 +31,7 @@ def test_reference_read():
 
 def test_deletion_anywhere_in_run_gives_same_length():
     seq = REF[:7] + "A" * 5 + REF[13:]
-    # вирівнювач може поставити делецію в будь-якому місці серії
+    # the aligner may place the deletion anywhere in the run
     assert measure(seq, "7M1D17M") == 5
     assert measure(seq, "12M1D12M") == 5
 
@@ -42,7 +42,7 @@ def test_insertion():
 
 
 def test_substitution_in_flank_is_other():
-    seq = REF[:13] + "T" + REF[14:]  # права база G -> T
+    seq = REF[:13] + "T" + REF[14:]  # right base G -> T
     assert measure(seq, f"{len(REF)}M") == "other"
 
 
@@ -59,7 +59,7 @@ def test_read_ending_inside_run_is_not_counted():
 def test_query_pos_with_soft_clip_and_deletion():
     r = read("NN" + REF[:4] + REF[5:], "2S4M1D20M")
     assert query_pos_at(r, 3) == 5
-    assert query_pos_at(r, 4) is None  # видалена база
+    assert query_pos_at(r, 4) is None  # deleted base
     assert query_pos_at(r, 6) == 7
 
 
@@ -69,10 +69,10 @@ def test_length_bin(delta, expected):
 
 
 def test_substitution_at_run_start_is_not_a_deletion():
-    """FGFR3 S249C: ref CT|CCCC|GC, рид CT|GCCC|GC. Без перевірки CIGAR це виглядало б як L=0 (-4)."""
-    from hp_lengths import observe_read
+    """FGFR3 S249C: ref CT|CCCC|GC, read CT|GCCC|GC. Without the CIGAR check this would look like L=0 (-4)."""
+    from src.alignment.hp_lengths import observe_read
 
-    ref = "AGCGCTCCCCGCACCGG"  # CCCC у [6, 10)
+    ref = "AGCGCTCCCCGCACCGG"  # CCCC in [6, 10)
     hp = {"start": 6, "end": 10, "base": "C", "length": 4, "left": ref[4:6], "right": ref[10:12]}
     mutant = ref[:6] + "G" + ref[7:]
     r = read(mutant, f"{len(mutant)}M")
@@ -84,11 +84,11 @@ def test_substitution_at_run_start_is_not_a_deletion():
 
 
 def test_soft_clipped_tail_is_not_a_right_anchor():
-    """Рид закінчується всередині серії, а далі — soft-clip хвіст, що випадково схожий на правий якір."""
-    from hp_lengths import observe_read
+    """The read ends inside the run, followed by a soft-clipped tail that happens to look like the right anchor."""
+    from src.alignment.hp_lengths import observe_read
 
     hp = {"start": 7, "end": 13, "base": "A", "length": 6, "left": REF[5:7], "right": REF[13:15]}
-    seq = REF[:12] + "GT" + "ACGTAC"  # 5 A, потім "GT" == правий якір, але це вже кліп
+    seq = REF[:12] + "GT" + "ACGTAC"  # 5 A, then "GT" == right anchor, but it is already clipped
     r = read(seq, "12M8S")
     r.mapping_quality = 60
     assert observe_read(r, hp, 10) is None

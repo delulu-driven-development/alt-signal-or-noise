@@ -58,8 +58,8 @@ make test                                       # pytest (python -m pytest -q te
 
 | Target                   | What it runs                                                                                     | Output                           |
 | ------------------------ | ------------------------------------------------------------------------------------------------ | -------------------------------- |
-| `make warmup`            | homopolymer catalogue (`src/warmup.py`)                                                          | `results/warmup/`                |
-| `make main`              | primary analysis: exact-flank counts, background screen, ranking (`src/main.py`)                 | `results/main/` (private)        |
+| `make warmup`            | homopolymer catalogue (`src/warmup/catalog.py`)                                                  | `results/warmup/`                |
+| `make main`              | primary analysis: exact-flank counts, background screen, ranking (`src/main/run.py`)             | `results/main/` (private)        |
 | `make alignment`         | independent BAM-based measurement (minimap2 via `mappy`)                                         | `results/alignment/` (private)   |
 | `make validation`        | evidence reconciliation and BAM check, final classes, null calibration, false-negative benchmark | `results/main_summary/`          |
 | `make ml`                | noise model, nested validation, calibration, panel predictions                                   | `results/ml/`                    |
@@ -83,7 +83,15 @@ results/
 ├── figures/         warmup/ · main/ · ml/ · validation/
 └── submission/      hotspots.bed · regions.tsv · classification.tsv · candidate_evidence.tsv
 notebooks/           01_warmup · 02_main_task · 03_ml (executed)
-src/                 analysis code (see the module table in each section)
+src/                 analysis code, one package per stage; run with python -m src.<stage>.<module>
+├── shared/          paths, config, inputs and plot style used by every stage
+├── warmup/          homopolymer catalogue
+├── main/            primary analysis: counting, background screen, ranking, review, workbook
+├── alignment/       BAM-based measurement: alignment, coverage, run lengths, gnomAD, classification
+├── validation/      evidence reconciliation, final classes, null calibration, FN benchmark
+├── ml/              noise model: features, training, validation, calibration, prediction
+├── bio/             optional biological consequence layer
+└── submission/      jury files and the review archive
 tests/               pytest suite
 ```
 
@@ -210,7 +218,7 @@ Install dependencies:
 
 Run:
 
-    python src/warmup.py
+    python -m src.warmup.catalog
 
 ### Outputs
 
@@ -239,15 +247,15 @@ CIGAR string (aligners place homopolymer indels anywhere in the run). Each read 
 either orientation. Depth is the number of such reads. Duplicates are not removed (amplicon data).
 Sensitivity checks repeat the count with 7-base flanks and with Q20 bases only.
 
-| Stage                                             | Modules                                                                                   |
-| ------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Inputs and read counting                          | [inputs](src/inputs.py), [counting](src/counting.py)                                      |
-| Measurements and population annotation            | [observations](src/observations.py), [annotations](src/annotations.py)                    |
-| Background screen                                 | [screening](src/screening.py)                                                             |
-| Ranking, bootstrap, reliability categories        | [cohort](src/cohort.py), [stability](src/stability.py)                                    |
-| Candidate review (local haplotype alignment, Q20) | [review](src/review.py)                                                                   |
-| Evidence reconciliation, BAM check                | [finalize](src/finalize.py), [evidence](src/evidence.py), [bam_review](src/bam_review.py) |
-| Final classes: detection → origin                 | [final_calls](src/final_calls.py)                                                         |
+| Stage                                             | Modules                                                                                                              |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Inputs and read counting                          | [inputs](src/shared/inputs.py), [counting](src/main/counting.py)                                                     |
+| Measurements and population annotation            | [observations](src/main/observations.py), [annotations](src/main/annotations.py)                                     |
+| Background screen                                 | [screening](src/main/screening.py)                                                                                   |
+| Ranking, bootstrap, reliability categories        | [cohort](src/main/cohort.py), [stability](src/main/stability.py)                                                     |
+| Candidate review (local haplotype alignment, Q20) | [review](src/main/review.py)                                                                                         |
+| Evidence reconciliation, BAM check                | [finalize](src/validation/finalize.py), [evidence](src/main/evidence.py), [bam_review](src/validation/bam_review.py) |
+| Final classes: detection → origin                 | [final_calls](src/validation/final_calls.py)                                                                         |
 
 ### Cohort statistics and ranking
 
@@ -285,7 +293,7 @@ correction over the whole family (skipped eligible tests count as p = 1). See
 
 ### Classification: detection first, origin second
 
-[final_calls.py](src/final_calls.py) answers two separate questions for every observation
+[final_calls.py](src/validation/final_calls.py) answers two separate questions for every observation
 (sample × homopolymer × observed length):
 
 **1. Detection — is it different from the technical background?**
@@ -331,21 +339,21 @@ including signals seen by one method only.
 
 ## Independent validation
 
-- **Alignment-based measurement** (`make alignment`, [align.py](src/align.py), [hp_lengths.py](src/hp_lengths.py)):
+- **Alignment-based measurement** (`make alignment`, [align.py](src/alignment/align.py), [hp_lengths.py](src/alignment/hp_lengths.py)):
   minimap2 alignments, run length between aligned 2-base anchors, the same catalogue. Locus instability agrees
   with the exact-flank measurement; per-observation VAFs are joined into the evidence table.
-- **FASTQ recount and BAM overlap** (`python -m src.finalize --bam`): every reviewed record is recounted from
+- **FASTQ recount and BAM overlap** (`python -m src.validation.finalize --bam`): every reviewed record is recounted from
   FASTQ and placed against primary alignments.
 - **Ranking stability**: bootstrap intervals, Q20, 7-base flanks, depth ≥ 50 and excluding flagged samples
   (notebook 02, section 6; [Q20 ranks](results/figures/main/09_q20.png)).
 
 ## Statistical validation
 
-- **Null calibration** ([sensitivity.py](src/sensitivity.py)): one null alternate length per locus on the
+- **Null calibration** ([sensitivity.py](src/validation/sensitivity.py)): one null alternate length per locus on the
   observed depth matrices, three null scenarios, five repeats per tissue, blocks of 32 loci. Compares known
   parameters, the plug-in background and the calibrated predictive background
   ([figure](results/figures/main/10_null.png)).
-- **False-negative benchmark** ([filter_benchmark.py](src/filter_benchmark.py)): VAF 0–80%, depth 30–2,000,
+- **False-negative benchmark** ([filter_benchmark.py](src/validation/filter_benchmark.py)): VAF 0–80%, depth 30–2,000,
   background by run length (0.4%–18%), balanced and asymmetric read directions and one-direction artifacts,
   scored with the same detection → origin classification. Reports sensitivity, false-negative rate, false
   calls, precision at 1% prevalence and review workload
@@ -364,19 +372,19 @@ including signals seen by one method only.
   sequencing. The locus prediction is the mean of the two strands.
 - **Validation.** GroupKFold by amplicon (both strands and every observation of an amplicon held out together),
   three repeats; five further split seeds; nested CV with inner tuning; amplicon bootstrap intervals.
-- **Calibration** ([ml_calibration.py](src/ml_calibration.py)): the raw locus prediction underestimates noise
+- **Calibration** ([calibration.py](src/ml/calibration.py)): the raw locus prediction underestimates noise
   in the common 1–2% range. Four calibrators were compared with nested, amplicon-grouped validation (inner OOF
   fit, outer evaluation): none, linear, logit-linear and isotonic. The lowest expected calibration error wins;
   `pred_noise` and the risk classes (reliable < 2%, moderate < 5%, risky < 15%, unreliable) use the calibrated
   value, `pred_noise_raw` keeps the uncalibrated ranking.
-- **Use.** `python src/ml_predict.py --bed new_panel.bed -o predictions.tsv`, or
+- **Use.** `python -m src.ml.predict --bed new_panel.bed -o predictions.tsv`, or
   `NoiseModel.load().predict_sequence("...")`.
 - **Limits.** One panel and one chemistry; the model explains part of the strand-specific noise of short runs.
   The true flow order and primer sequences (not in the FASTQ) would allow a full flowgram simulation.
 
 ## Biological impact (optional layer)
 
-A downstream-only layer (`python -m src.bio_annotation`, off switch in `config/bio_annotation.yaml`) tells
+A downstream-only layer (`python -m src.bio.annotation`, off switch in `config/bio_annotation.yaml`) tells
 what each length change would do _if it were real_. It annotates every locus × Ensembl GRCh37 transcript
 (GENCODE 19 gene set) × observed length.
 
@@ -390,8 +398,6 @@ what each length change would do _if it were real_. It annotates every locus × 
   the protein about 1,000 amino acids early.
 - **Does not change the analysis:** it reads `results/main_summary/` and writes tables to
   `results/bio_annotation/` and a [figure](results/figures/bio/01_biological_context.png). The calls, classes and ranks are identical with it on or off.
-
-Details, limitations and the coverage table: [`results/bio_annotation/REPORT.md`](results/bio_annotation/REPORT.md).
 
 ## Limitations
 
