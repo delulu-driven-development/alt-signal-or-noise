@@ -1,0 +1,187 @@
+"""Build the aggregate jury archive from a fixed file list."""
+
+from zipfile import ZIP_DEFLATED, ZipFile
+
+import pandas as pd
+
+from src.inputs import root
+
+FILES = """
+README.md
+requirements.txt
+Makefile
+config/config.yaml
+notebooks/02_main_task.ipynb
+notebooks/01_warmup.ipynb
+notebooks/03_ml.ipynb
+src/align.py
+src/annotations.py
+src/bam_review.py
+src/classify.py
+src/cohort.py
+src/cohort_stats.py
+src/common.py
+src/counting.py
+src/coverage.py
+src/evidence.py
+src/figures.py
+src/filter_benchmark.py
+src/final_calls.py
+src/finalize.py
+src/hp_lengths.py
+src/inputs.py
+src/main.py
+src/ml_baseline.py
+src/ml_calibration.py
+src/ml_counts.py
+src/ml_features.py
+src/ml_figures.py
+src/ml_model.py
+src/ml_predict.py
+src/ml_train.py
+src/ml_validate.py
+src/observations.py
+src/package.py
+src/popfreq.py
+src/presentation.py
+src/report.py
+src/review.py
+src/screening.py
+src/sensitivity.py
+src/stability.py
+src/submission.py
+src/summary.py
+src/validation_figures.py
+src/warmup.py
+src/workbook.py
+tests/conftest.py
+tests/test_bonus.py
+tests/test_classify.py
+tests/test_hp_lengths.py
+tests/test_main.py
+tests/test_ml_features.py
+tests/test_popfreq.py
+tests/test_rescue.py
+tests/test_validation.py
+results/main_summary/allele_classes.tsv
+results/main_summary/alleles.tsv
+results/main_summary/amplicons.tsv
+results/main_summary/burden.tsv
+results/main_summary/candidate_evidence.tsv
+results/main_summary/classes.tsv
+results/main_summary/density.tsv
+results/main_summary/filter_benchmark.tsv
+results/main_summary/final_classes.tsv
+results/main_summary/fn_benchmark.tsv
+results/main_summary/fn_metrics.tsv
+results/main_summary/flank_audit.tsv
+results/main_summary/gnomad_counts.tsv
+results/main_summary/heat.tsv
+results/main_summary/hotspots.bed
+results/main_summary/null_blocks.tsv
+results/main_summary/null_calibration.tsv
+results/main_summary/population_snapshot.tsv
+results/main_summary/profiles.tsv
+results/main_summary/regions.tsv
+results/main_summary/review_counts.tsv
+results/main_summary/submission.tsv
+results/main_summary/ucsc_panel.tsv
+results/warmup/homopolymers.csv
+results/warmup/homopolymers.tsv
+results/warmup/homopolymers.xlsx
+results/warmup/homopolymers_additional.csv
+results/warmup/homopolymers_additional.tsv
+results/warmup/homopolymers_additional.xlsx
+results/ml/calibration.tsv
+results/ml/calibration_check.tsv
+results/ml/calibration_metrics.tsv
+results/ml/calibrator.json
+results/ml/catalog_ml.tsv
+results/ml/cv_metrics.tsv
+results/ml/cv_predictions.tsv
+results/ml/feature_importance.tsv
+results/ml/inner_weights.tsv
+results/ml/metric_intervals.tsv
+results/ml/model_meta.json
+results/ml/nested_metrics.tsv
+results/ml/nested_predictions.tsv
+results/ml/noise_model.txt
+results/ml/panel_predictions.tsv
+results/ml/pilot_depth.tsv
+results/ml/shap_values.tsv
+results/ml/split_stability.tsv
+results/ml/strand_features.tsv
+results/ml/pilot/depths.tsv
+results/ml/pilot/model_meta.json
+results/ml/pilot/noise_model.txt
+results/ml/pilot/predictions.tsv
+results/figures/main/01_coverage.png
+results/figures/main/02_length.png
+results/figures/main/03_ranking.png
+results/figures/main/04_profiles.png
+results/figures/main/05_tissues.png
+results/figures/main/06_heatmap.png
+results/figures/main/07_background.png
+results/figures/main/08_quality.png
+results/figures/main/09_q20.png
+results/figures/main/10_null.png
+results/figures/main/11_validation.png
+results/figures/warmup/01_longest.png
+results/figures/warmup/02_distribution.png
+results/figures/warmup/03_edges.png
+results/figures/validation/ml.png
+results/figures/validation/fn_sensitivity.png
+results/figures/ml/ml_calibration.png
+results/figures/ml/ml_model_comparison.png
+results/figures/ml/ml_predicted_vs_observed.png
+results/figures/ml/ml_shap_dependence.png
+results/figures/ml/ml_shap_importance.png
+results/figures/ml/ml_strands.png
+results/submission/README.md
+results/submission/hotspots.bed
+results/submission/regions.tsv
+results/submission/classification.tsv
+results/submission/candidate_evidence.tsv
+results/submission/final_classes.tsv
+results/submission/presentation.pdf
+data/Homopolymer_Hotspots_Example.bed
+data/OncoPanel_Hotspot_210_Designed.bed
+data/hotspot_region_Ion_AmpliSeq_CHPv2_Hotspots.bed
+"""
+
+
+def build():
+    paths = FILES.split()
+    ml = root / "results/ml"
+    feat = pd.read_table(ml / "strand_features.tsv")
+    cv = pd.read_table(ml / "cv_predictions.tsv")
+    for t in ["tumor", "blood"]:
+        feat.loc[feat["n_" + t] < 10, "obs_" + t] = float("nan")
+    for strand in ["fwd", "rev"]:
+        counts = feat.loc[feat.strand == strand].set_index("hp_id").n_tumor
+        cv.loc[cv.hp_id_ml.map(counts).fillna(0) < 10, "obs_" + strand] = float("nan")
+    masked = {
+        "results/ml/strand_features.tsv": feat,
+        "results/ml/cv_predictions.tsv": cv,
+    }
+    out = root / "results/ALT_review.zip"
+    with ZipFile(out.with_suffix(".tmp"), "w", ZIP_DEFLATED) as z:
+        for path in paths:
+            data = (
+                masked[path].to_csv(sep="\t", index=False).encode()
+                if path in masked
+                else (root / path).read_bytes()
+            )
+            if path.startswith(("results/", "notebooks/")) and (
+                b"IonXpress_" in data
+                or b"/home/" in data
+                or b"/tmp/alt-next" in data
+                or b"sample" in data.split(b"\n", 1)[0].split(b"\t")
+            ):
+                raise ValueError(f"Review private fields in {path}")
+            z.writestr(path, data)
+    out.with_suffix(".tmp").replace(out)
+
+
+if __name__ == "__main__":
+    build()

@@ -14,6 +14,7 @@ EPS = 1e-3
 UNSTABLE = 0.05  # «ненадійний» гомополімер для дизайну панелі: ≥ 5% ридів з неправильною довжиною
 SEEDS = (0, 1, 2)
 LGB_PARAMS = {
+    "n_jobs": 1,
     "n_estimators": 300,
     "learning_rate": 0.03,
     "num_leaves": 6,
@@ -65,5 +66,3 @@ class HybridNoiseModel:
 
     def predict(self, df: pd.DataFrame) -> np.ndarray:
         return self.linear(df) + self.gbm.predict(as_model_frame(df))
-
-

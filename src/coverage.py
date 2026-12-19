@@ -2,9 +2,9 @@
 
     python src/coverage.py
 
-results/main/coverage.tsv — зразок × амплікон: кількість ридів, середня глибина,
+results/alignment/coverage.tsv — зразок × амплікон: кількість ридів, середня глибина,
 частка ридів, що виходять за межі амплікона > `edge_slop` bp (ознака необрізаних праймерів).
-results/main/sample_qc.tsv — зразок: риди, вирівняні, on-target, медіанна глибина, кількість «провалених» ампліконів.
+results/alignment/sample_qc.tsv — зразок: риди, вирівняні, on-target, медіанна глибина, кількість «провалених» ампліконів.
 """
 
 import multiprocessing as mp

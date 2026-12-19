@@ -26,7 +26,7 @@
    Парність пухлина/кров ALT не підтвердила; якщо з'явиться pairs_file, рішення
    germline vs somatic приймається за наявністю варіанта у відповідній крові.
 
-Вихід: results/main/variants_classified.tsv (+ variant_summary.tsv).
+Вихід: results/alignment/variants_classified.tsv (+ variant_summary.tsv).
 """
 
 import numpy as np
@@ -120,10 +120,12 @@ def classify_row(r, c: dict, paired_blood: dict) -> tuple[str, str]:
 
     pair = paired_blood.get((r.sample, r.hp_id, r.bin))
     if r.group == "tumor" and pair is not None:
-        if pair["real"]:
-            kind = "germline_hom" if r.vaf >= hom else "germline_het"
-            return kind, f"є і в парній крові {pair['sample']} (VAF {pair['vaf']:.2f}); пухлина VAF {r.vaf:.2f}"
-        return "somatic", f"VAF {r.vaf:.2f} у пухлині, у парній крові {pair['sample']} немає (VAF {pair['vaf']:.3f})"
+        if pair["depth"] < max(100,c["min_depth"]) or pair["alt"] != 0:
+            return "uncertain", "Insufficient normal depth or shared support"
+        return "somatic", "Tumor signal with no alternate reads in confirmed normal"
+
+    if r.group == "tumor" and r.vaf >= het_lo:
+        return "uncertain", "High tumor VAF without informative matched normal"
 
     carriers = f"; носіїв у крові когорти: {r.n_carriers_blood}"
     if pd.notna(r.pop_freq):
@@ -220,12 +222,11 @@ def main() -> None:
     paired_blood = {}
     if pairs:
         idx = df.set_index(["sample", "hp_id", "bin"])
-        real_idx = set(df[real].set_index(["sample", "hp_id", "bin"]).index)
         for r in df[(df.group == "tumor") & df["sample"].isin(pairs)].itertuples():
             key = (pairs[r.sample], r.hp_id, r.bin)
             if key in idx.index:
                 paired_blood[(r.sample, r.hp_id, r.bin)] = {
-                    "sample": key[0], "vaf": float(idx.loc[key].vaf), "real": key in real_idx}
+                    "depth": idx.loc[key].depth, "alt": idx.loc[key].alt}
 
     keep = (df.alt > 0) & ((df.vaf >= c["report_min_vaf"]) | real)
     out = df[keep].merge(population_annotation(main_dir), on=["hp_id", "bin"], how="left")

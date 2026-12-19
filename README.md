@@ -1,10 +1,55 @@
+# ALT — Signal or Noise? Homopolymer Artifacts in a Cancer Sequencing Panel
+
+Winter Omics Hackathon 2026 · Kyiv School of Economics · task by ALT
+
+Ion Torrent reads often get the length of a homopolymer (`AAAAAA`) wrong by one or two bases. For every
+homopolymer of a 210-amplicon panel and every one of 67 samples (38 tumor, 29 blood) we measure how often the
+run length in the reads differs from hg19, rank the least stable regions, and classify every observed length
+change as **noise**, **germline**, **somatic** or **unresolved**. A bonus model predicts noisy runs from sequence alone.
+
+<!-- SUMMARY-START -->
+<!-- SUMMARY-END -->
+
+## Quick start
+
+```sh
+python -m venv .venv && .venv/bin/pip install -r requirements.txt
+git lfs pull && gzip -dk data/hg19.fasta.gz     # or put hg19.fasta, tumor/, blood/ and the BED files in data/raw
+make all DATA=data/raw                          # the complete analysis, ~1 h on 16 cores
+make test                                       # pytest (python -m pytest -q tests)
+```
+
+| Target | What it runs | Output |
+|---|---|---|
+| `make warmup` | homopolymer catalogue (`src/warmup.py`) | `results/warmup/` |
+| `make main` | primary analysis: exact-flank counts, background screen, ranking (`src/main.py`) | `results/main/` (private) |
+| `make alignment` | independent BAM-based measurement (minimap2 via `mappy`) | `results/alignment/` (private) |
+| `make validation` | evidence reconciliation and BAM check, final classes, null calibration, false-negative benchmark | `results/main_summary/` |
+| `make ml` | noise model, nested validation, calibration, panel predictions | `results/ml/` |
+| `make figures notebooks` | figures and executed notebooks | `results/figures/`, `notebooks/` |
+| `make submission` | jury files, slides, the summary block of this README | `results/submission/` |
+| `make all` | everything above, in dependency order, then the tests | |
+
+A step whose outputs are newer than its inputs is skipped. No external binaries are needed: alignment uses
+minimap2 through `mappy`; sorting and indexing use the samtools code bundled in `pysam`.
+
+## Repository layout
+
+```text
+results/
+├── warmup/          homopolymer catalogue (430 primary + 18 edge runs)
+├── main/            primary analysis per sample (private, gitignored)
+├── main_summary/    official aggregate tables: regions, alleles, final classes, evidence, calibration
+├── alignment/       independent BAM-based measurement and ML inputs (private; public annotation caches kept)
+├── ml/              noise model, validation and calibration
+├── figures/         warmup/ · main/ · ml/ · validation/
+└── submission/      hotspots.bed · regions.tsv · classification.tsv · candidate_evidence.tsv · presentation.pdf
+notebooks/           01_warmup · 02_main_task · 03_ml (executed)
+src/                 analysis code (see the module table in each section)
+tests/               pytest suite
+```
+
 <!-- ALT-WARMUP-START -->
-
-# ALT — Homopolymer Panel Analysis
-
-Winter Omics Hackathon 2026
-Kyiv School of Economics
-
 ## Warm-up
 
 ### Objective
@@ -145,229 +190,165 @@ clinical significance.
 
 <!-- ALT-WARMUP-END -->
 
-<!-- ALT-MAIN-START -->
+## Main analysis
 
-## Main task
+### Measurement
 
-### Objective
+A read counts for a locus only if it contains both exact 9-base hg19 flanks with an uninterrupted run between
+them; the observed run length is read directly from the sequence, not from the position of an indel in the
+CIGAR string (aligners place homopolymer indels anywhere in the run). Each read counts once per locus in
+either orientation. Depth is the number of such reads. Duplicates are not removed (amplicon data).
+Sensitivity checks repeat the count with 7-base flanks and with Q20 bases only.
 
-For every sample and every homopolymer, measure how faithfully its length is reproduced in the reads.
-Summarise this across the cohort to find the least stable regions of the panel, then classify each
-length change as sequencing noise, germline variant or somatic mutation.
+| Stage | Modules |
+|---|---|
+| Inputs and read counting | [inputs](src/inputs.py), [counting](src/counting.py) |
+| Measurements and population annotation | [observations](src/observations.py), [annotations](src/annotations.py) |
+| Background screen | [screening](src/screening.py) |
+| Ranking, bootstrap, reliability categories | [cohort](src/cohort.py), [stability](src/stability.py) |
+| Candidate review (local haplotype alignment, Q20) | [review](src/review.py) |
+| Evidence reconciliation, BAM check | [finalize](src/finalize.py), [evidence](src/evidence.py), [bam_review](src/bam_review.py) |
+| Final classes: detection → origin | [final_calls](src/final_calls.py) |
+| Exports, Excel, aggregate tables, submission | [report](src/report.py), [workbook](src/workbook.py), [summary](src/summary.py), [submission](src/submission.py), [presentation](src/presentation.py) |
 
-### Reproduction
+### Cohort statistics and ranking
 
-```sh
-python -m pip install -r requirements.txt     # adds mappy (minimap2), pysam, scipy, PyYAML, pytest
-make all                     # inputs in data/ (git lfs pull; gzip -dk data/hg19.fasta.gz)
-make all DATA=data/raw       # or any folder with hg19.fasta, tumor/, blood/ and the BED files
-make ml                      # bonus: noise model (LightGBM, SHAP)
-make figures notebooks       # PNGs and executed notebooks
-make test
-```
+For each sample, the non-reference fraction is the share of usable reads whose run length differs from hg19
+(samples with ≥ 30 usable reads). Per locus, `regions.tsv` reports the median (ranking key: one vote per
+sample, robust to the few carriers of a real variant), mean, SD, CV, MAD, IQR and P90, tissue and read-direction
+medians, a bootstrap 95% interval of the median and rank (1,000 within-tissue resamples), and the 7-base-flank,
+Q20, depth ≥ 50 and flagged-sample-excluded medians. CV is undefined at a zero mean and flagged
+(`cv_unstable`) when the mean is below 1%. A locus is ranked with ≥ 10 eligible samples.
 
-No external binaries are needed: alignment uses minimap2 through `mappy`, while sorting and indexing
-use the samtools code bundled in `pysam`. All parameters live in `config/config.yaml`.
-A step is skipped when its output already exists and is newer than its script and config.
-On 16 cores the hg19 index takes 1 min (8.5 GB RAM), alignment of 67 samples about 5 min,
-and every later step less than 1 min.
+`region_category` turns this into a reliability call (threshold 5% wrong-length reads):
 
-| Step                                                                   | Script                | Output (`results/main/`)                         |
-| ---------------------------------------------------------------------- | --------------------- | ------------------------------------------------ |
-| F1 · FASTQ → sorted, indexed BAM (minimap2 `sr`, no duplicate marking) | `src/align.py`        | `results/bam/*.bam`, `align_qc.tsv`              |
-| F2 · amplicon coverage and QC                                          | `src/coverage.py`     | `coverage.tsv`, `sample_qc.tsv`                  |
-| F5 · homopolymer length in every read                                  | `src/hp_lengths.py`   | `hp_metrics.tsv`                                 |
-| F6 · cohort statistics and instability ranking                         | `src/cohort_stats.py` | `cohort_ranking.tsv`, `homopolymer_hotspots.bed` |
-| F8 · gnomAD v2.1 (exomes + genomes) and dbSNP/ClinVar                  | `src/popfreq.py`      | `hp_population_variants.tsv`                     |
-| F7 · noise / germline / somatic classification                         | `src/classify.py`     | `variants_classified.tsv`, `variant_summary.tsv` |
-| F9–F10 · per-strand sequence-context noise model                       | `src/ml_counts.py`, `src/ml_features.py`, `src/ml_train.py`, `src/ml_predict.py` | `results/ml/` |
+| Category | Rule |
+|---|---|
+| `consistently_unstable` | bootstrap 95% CI of the median lies above 5% |
+| `potentially_unstable` | the CI reaches 5%, its lower bound does not |
+| `quality_sensitive` | unstable overall, but below 5% when only Q20 bases count (and at least halved) |
+| `stable` | the whole CI lies below 5% |
+| `insufficient_coverage` | fewer than ten samples with ≥ 30 usable reads |
 
-### Notebooks and figures
+Long runs (≥ 7 bp) rarely have spanning reads with all-Q20 bases; their Q20 check is not possible and is noted
+in `category_note`.
 
-- `notebooks/01_warmup.ipynb`: the warm-up tables, sanity checks against hg19, and the length, nucleotide, gene and edge figures.
-- `notebooks/02_main_task.ipynb`: QC, the per-read length method with case studies, the cohort ranking, strand and batch effects,
-  classification and population frequencies, plus the interpretation.
-- `notebooks/03_ml.ipynb`: why the model works per strand, the ablation under grouped CV, SHAP, and predictions for a new panel or sequence.
-- `results/figures/*.png`: all figures, generated by `src/figures.py` (`make figures`). The notebooks call the same functions.
-  `make notebooks` re-executes both notebooks on the existing result tables.
+### Background model
 
-### Data and QC
+For each observed alternate length, a beta-binomial background is fitted from the other samples of the
+**same tissue** (blood and tumor come from different runs; blood is about twice as noisy), leaving out the
+tested sample, including zero counts, after trimming high outliers. Plug-in moments from ~10–35 peers are
+anti-conservative: in a null simulation they produced false BH hits in 21 of 140 blocks. The screen therefore
+uses a **predictive dispersion**: the per-locus dispersion is shrunk upwards towards the pooled dispersion of
+the same tissue and run length (empirical Bayes, 40 pseudo-samples, never lowered) and inflated by the sampling
+variance of the estimated mean. Tests run at depth ≥ 100 with ≥ 5 supporting reads; Benjamini–Hochberg
+correction over the whole family (skipped eligible tests count as p = 1). See
+[null_calibration.tsv](results/main_summary/null_calibration.tsv).
 
-|                           |   Tumor |   Blood |
-| ------------------------- | ------: | ------: |
-| Samples                   |      38 |      29 |
-| Reads per sample (median) | 515,189 | 162,175 |
-| Mapped                    |   99.0% |   96.6% |
-| On target                 |   93.5% |   95.5% |
-| Median amplicon depth     |   2,067 |     667 |
+### Classification: detection first, origin second
 
-Sample names were not matched between tumor (`B301`…) and blood (`VP_4251`…), so the samples are
-treated as two unpaired cohorts. If ALT confirms the pairing, set `classify.pairs_file`
-(a `tumor<TAB>blood` TSV) and the germline/somatic decision will use the matched blood sample.
+[final_calls.py](src/final_calls.py) answers two separate questions for every observation
+(sample × homopolymer × observed length):
 
-### Measuring homopolymer length in reads
+**1. Detection — is it different from the technical background?**
 
-The length is read directly from the read sequence, not from the position of the indel in the CIGAR string,
-because aligners place an indel anywhere inside a run:
+| Status | Rule | Final class |
+|---|---|---|
+| background | within the same-tissue background (or depth 30–99 without a tail signal) | noise |
+| strand_artifact | significant, but the excess is on one read direction: VAF ratio > 3× (Fisher p < 0.01), or one direction significant (p < 0.001) while the other is at background (p ≥ 0.05) | noise |
+| insufficient | depth < 30, fewer than ten peers, or < 20 reads on one direction | unresolved |
+| weak_signal | borderline BH (q 0.01–0.05), depth 30–99 tail test, or VAF < 3% | unresolved |
+| high_background | significant at a locus whose own noise is ≥ 30% | unresolved |
+| signal | BH q < 0.01, VAF ≥ 3%, support on both directions | → origin |
 
-1. take the read base aligned to the reference base just before the homopolymer;
-2. require the 2 preceding read bases to match hg19 (left anchor);
-3. count consecutive copies of the homopolymer base, which gives the observed length `L`;
-4. require the next 2 read bases to match the bases right after the homopolymer (right anchor);
-5. require both anchors to be aligned to hg19 rather than soft-clipped, and require the end of the run to
-   agree with where the aligner placed the first base after the homopolymer. Without these checks:
-   - a substitution can look like a deletion. FGFR3 S249C turns `CT|CCCC|GC` into `CT|GCCC|GC`, which would read as `L = 0`;
-   - a read that ends at the amplicon edge (primers are trimmed) can "find" the right anchor in its clipped tail.
-     That made the edge run PIK3CA T×6 look 48% unstable instead of ~19%.
+**2. Origin of a detected signal** (no matched normals: germline and somatic are predicted classes)
 
-A read that fails step 2, 4 or 5 is counted as `n_other`. Counts are binned as −2 or shorter, −1, 0, +1 and +2 or longer,
-separately for the forward and reverse strand.
+| Class | Evidence |
+|---|---|
+| germline | blood at VAF 30–70% or ≥ 85%; or a common population allele (AF ≥ 1%); or carried at ≥ 20% by other blood samples |
+| somatic | tumor, excess ≥ 3 pp over background, ≥ 5 clean blood controls, no population flag; a tumor VAF ≥ 30% outside the germline bands (35–65%, ≥ 85%) is kept as a low-confidence somatic call rather than excluded. With a confirmed pair (`ALT_PAIRS`), zero support in the matched normal at depth ≥ 100 |
+| unresolved | conflicting population sources, germline-compatible tumor VAF without other evidence, blood signals outside germline VAF (mosaicism/CHIP), too few controls, too small an excess |
 
-### Cohort statistics (`cohort_ranking.tsv`)
+**Confidence** is graded separately for the signal and for its origin (High / Moderate / Low / Insufficient);
+`confidence` is the weaker of the two. Signal confidence drops with missing or contradicting Q20 support,
+exact-flank vs alignment VAF differing > 2×, a sample QC warning or an ambiguous hg19 locus. Unpaired somatic
+calls are at most Moderate. `evidence_flags` lists every reason. Low coverage is never called noise.
 
-For each sample, `indel_frac = 1 − n_0 / depth`, using samples with at least 30 anchored reads.
-The table reports the mean, SD, CV and median, split by tumor and blood and by strand.
-Regions are ranked by the median. Unlike the mean, it is not shifted by the few samples that carry a real variant.
-`homopolymer_hotspots.bed` lists every length change with a cohort median above 1%,
-in the format of `Homopolymer_Hotspots_Example.bed` (`REF=…;OBS=…;ANCHOR=…`).
-
-| Length | Homopolymers | Median indel fraction |
-| -----: | -----------: | --------------------: |
-|      4 |          295 |                  1.7% |
-|      5 |           95 |                  4.5% |
-|      6 |           24 |                 10.3% |
-|      7 |            9 |                 18.4% |
-|      8 |            5 |                 33.8% |
-|     13 |            1 |                 89.7% |
-|     14 |            1 |                 95.8% |
-
-Least stable regions:
-
-| Rank | Homopolymer                                    | Median indel |   CV | Forward | Reverse |
-| ---: | ---------------------------------------------- | -----------: | ---: | ------: | ------: |
-|    1 | ERBB4 chr2:212578380 A×14                      |        0.958 | 0.04 |   1.000 |   0.964 |
-|    2 | NPM1 chr5:170837514 T×13                       |        0.897 | 0.06 |   0.886 |   1.000 |
-|    3 | ATM chr11:108204734 T×8                        |        0.424 | 0.25 |   0.348 |   0.533 |
-|    4 | PDGFRA chr4:55144124 G×4                       |        0.398 | 0.25 |   0.011 |   0.852 |
-|    5 | ATM chr11:108204718 T×8                        |        0.343 | 0.19 |   0.366 |   0.331 |
-|    6 | PTEN chr10:89711834 T×8                        |        0.338 | 0.14 |   0.155 |   0.575 |
-|    7 | PTEN chr10:89711856 T×8                        |        0.251 | 0.15 |   0.172 |   0.311 |
-|    8 | TP53 chr17:7579410 G×4                         |        0.241 | 0.22 |   0.014 |   0.511 |
-|    9 | KDR chr4:55979652 A×7                          |        0.234 | 0.18 |   0.671 |   0.100 |
-|   10 | ATM chr11:108225629 T×8 (crosses amplicon edge) |        0.229 | 0.17 |   0.063 |   0.462 |
-
-ERBB4 A×14 and NPM1 T×13 are partly real human variation: in gnomAD v2.1 genomes, 44% of ERBB4 alleles carry A×13,
-and 25% of NPM1 alleles carry T×12. Their "instability" therefore mixes machine error with true polymorphism.
-
-### Classification (`variants_classified.tsv`)
-
-The unit of analysis is a (sample, homopolymer, length change) combination. Each row carries its depth, VAF, per-strand VAF,
-background, p- and q-value, gnomAD frequency, class and a plain-language reason.
-
-1. **Background noise for each position.** The error rate of each length change is estimated from the cohort,
-   separately for tumor and blood, because they are different runs: blood is about 1.9× noisier at the median,
-   and some positions differ more, such as FGFR3 C×5 at 9% in tumor versus 31% in blood.
-   It is also estimated separately for each strand. Samples that look like carriers (VAF ≥ 0.25) and outliers
-   above median + 5·MAD are excluded. At noisy positions (median VAF ≥ 0.10, such as the T×8 runs), the whole cohort is used.
-   Otherwise the background spread would be underestimated. Noise varies between samples more than a binomial model allows,
-   so a beta-binomial model is fitted by the method of moments.
-2. **Significance.** A beta-binomial p-value tests the excess over background, followed by Benjamini–Hochberg (q < 0.01, at least 5 alt reads).
-3. **Both strands.** A real variant must also be significant on each strand against that strand's background.
-   It is called **strand bias → noise** when one strand with enough depth is not significant.
-   When both strands are significant but their VAFs differ more than threefold (Fisher p < 0.01), the call is `uncertain`.
-4. **VAF.** VAF ≥ 0.85 is `germline_hom`, and 0.30–0.70 is `germline_het`.
-   A tumor variant at 0.03–0.30 is `somatic`. Everything else is `uncertain`:
-   blood with an atypical VAF (mosaicism or CHIP), tumor at 0.70–0.85 (possible LOH), positions with background ≥ 30%,
-   and calls with too few reads on one strand.
-   A tumor variant with gnomAD AF ≥ 1% is treated as a polymorphism.
-
-| Class            |  Tumor |  Blood |
-| ---------------- | -----: | -----: |
-| somatic          |      4 |      0 |
-| germline_het     |      0 |      1 |
-| uncertain        |      7 |      1 |
-| noise (VAF ≥ 1%) | 14,112 | 15,640 |
-| low_depth        |    265 |    650 |
+[candidate_evidence.tsv](results/main_summary/candidate_evidence.tsv) lists every non-noise signal with the
+exact-flank VAF, the alignment VAF, Q20 support, background, q-value, class, confidence and main limitation,
+including signals seen by one method only.
 
 ### Interpretation
 
-- **Most homopolymer length changes in this panel are sequencing noise, and the noise is predictable.**
-  It grows roughly exponentially with run length, from 1.7% at 4 bp to 34% at 8 bp,
-  and runs of 13–14 bp are practically unreadable. Deletions are more frequent than insertions, as expected for
-  Ion Torrent under-calling of long flows. Apart from the intronic ERBB4 A×14 and NPM1 T×13, gnomAD v2.1 has no
-  common length polymorphism at any panel homopolymer (all other alleles have AF < 0.5%), so the 20–45% indel rates
-  at the T×8 and G×4 runs are noise, not biology.
-- **Strand-specific artifacts are the main trap.** 18 homopolymers have a forward/reverse difference above 0.2.
-  For example, PDGFRA G×4 is clean on the forward strand (1%) but loses a G in 85% of reverse reads.
-  The total VAF (~40%) looks exactly like a heterozygous germline deletion. It is rejected because it is
-  present in every sample at the same level and is not supported on both strands.
-- **Batch matters.** Tumor and blood were sequenced in different runs with different noise profiles, so each
-  cohort is compared to its own background. A pooled background produced false germline calls,
-  for example ATM T×8 −1 in 29 tumors.
-- **Somatic candidates are concentrated in tumor B340:** ALK C×6 del, MET T×4 ins, and PIK3CA C×5 and T×6 del,
-  at VAF 10–16% on both strands. Further `uncertain` signals in the same tumor are NOTCH1 G×4 ins (42% forward / 10% reverse),
-  ATM A×4 ins, RB1 T×4 and A×5 deletions (one is a pathogenic dbSNP allele, reverse-strand coverage only) and FGFR3 insertions.
-  B340 is not noisier overall (its genome-wide indel rate is 1.07× the cohort median), so the excess is locus-specific.
-  Several subclonal indels in mononucleotide runs suggest mismatch-repair deficiency (MSI-high).
-  We recommend confirming this with MSI testing.
-- **Germline:** blood sample VP_4251 carries PTEN c.800dupA (A×6 +1, rs121913291, ClinVar pathogenic)
-  at 51% VAF on both strands. This allele is also a known somatic hotspot. It needs orthogonal confirmation
-  (Sanger sequencing or a second assay) before any clinical interpretation.
+- Homopolymer length errors are overwhelmingly technical and predictable: noise rises steeply with run length,
+  deletions outnumber insertions, and runs ≥ 8 bp are beyond reliable indel calling on this chemistry.
+- The main trap is single-direction artifacts: some G4 runs lose a base on one read direction in most reads,
+  so their total VAF looks like a heterozygous variant. They are noise.
+- ERBB4 A14 and NPM1 T13 mix machine error with real population length alleles (gnomAD v2.1 genomes).
+- The PTEN A6 insertion in a blood sample (ClinVar pathogenic allele, ~50% VAF on both directions) is a
+  germline call that needs orthogonal confirmation before any clinical use.
+- The tumor calls cluster in one sample with an outlier burden; two PIK3CA deletions share reads and are not
+  independent; MET has no Q20 support. Together this suggests, but does not establish, mismatch-repair
+  deficiency (test MSI status).
 
-- **Cross-check with the independent implementation on the `main-task` branch** (alignment-free, 10-bp exact anchors):
-  per-sample, per-homopolymer indel fractions agree at r = 0.97 (median difference 0.4 pp), 16 of the top 20 regions are the same,
-  and both find the PTEN germline call, the strand artifacts and the B340 excess. Their extra somatic calls rely either
-  on low depth, because 10-bp anchors drop over half of the reads at 68 homopolymers (for example RET C×4: 143 vs 2,278 reads),
-  or on single-strand signal (for example VHL T×5: 6 forward / 117 reverse alt reads).
+## Independent validation
 
-### Bonus: a sequence-context noise model (`results/ml/`)
+- **Alignment-based measurement** (`make alignment`, [align.py](src/align.py), [hp_lengths.py](src/hp_lengths.py)):
+  minimap2 alignments, run length between aligned 2-base anchors, the same catalogue. Locus instability agrees
+  with the exact-flank measurement; per-observation VAFs are joined into the evidence table.
+- **FASTQ recount and BAM overlap** (`python -m src.finalize --bam`): every reviewed record is recounted from
+  FASTQ and placed against primary alignments.
+- **Ranking stability**: bootstrap intervals, Q20, 7-base flanks, depth ≥ 50 and excluding flagged samples
+  (notebook 02, section 6; [Q20 ranks](results/figures/main/09_q20.png)).
 
-**Goal:** predict, from the reference sequence alone, how noisy a homopolymer will be, so that a new panel can be checked before it is sequenced.
+## Statistical validation
 
-**Why per strand.** For 4-mers, noise is very reproducible across the cohort: 0.97 Spearman between random halves of the
-tumors, and 0.72 against the blood run. Yet it is uncorrelated between the forward and reverse strand of the same
-homopolymer (−0.02). The error is set by what the read sees *before* the run in its own reading direction, so
-features that are symmetric across strands cannot capture it. The first, homopolymer-level version explained almost none
-of the 4-mer variation.
+- **Null calibration** ([sensitivity.py](src/sensitivity.py)): one null alternate length per locus on the
+  observed depth matrices, three null scenarios, five repeats per tissue, blocks of 32 loci. Compares known
+  parameters, the plug-in background and the calibrated predictive background
+  ([figure](results/figures/main/10_null.png)).
+- **False-negative benchmark** ([filter_benchmark.py](src/filter_benchmark.py)): VAF 0–80%, depth 30–2,000,
+  background by run length (0.4%–18%), balanced and asymmetric read directions and one-direction artifacts,
+  scored with the same detection → origin classification. Reports sensitivity, false-negative rate, false
+  calls, precision at 1% prevalence and review workload
+  ([fn_metrics.tsv](results/main_summary/fn_metrics.tsv), [figure](results/figures/validation/fn_sensitivity.png)).
+  Synthetic: no claims about patient-level accuracy.
 
-- **Data** (`src/ml_counts.py`): a catalog of all runs ≥ 2 bp (4,887 runs), measured in reads exactly as in the main task.
-  This gives 9,774 homopolymer × strand units and 645k sample × strand observations.
-- **Features** (`src/ml_features.py`, oriented in read direction for each strand):
-  - run length and base, plus 5 bases before and after the run;
-  - previous and next run (distance, length), and local and amplicon GC;
-  - distance from read start and to read end;
-  - a simulated Ion flowgram (flow number, empty flows before and after; the flow order is set in `config.yaml`).
-- **Model** (`src/ml_train.py`): `logit(noise per strand) = a + b·length + LightGBM(context)`.
-  The homopolymer prediction is the mean of the two strands, and their difference flags strand-specific risk.
-- **Ablation** (same GroupKFold by amplicon, 3 repeats; scored on the 430 main-task homopolymers):
+## Bonus · predicting noise from sequence
 
-| Variant                                     | Per strand, within 4-mers | Homopolymer, within 4-mers | AUROC noise ≥ 5% (4–5-mers) | Transfer to blood |
-| ------------------------------------------- | ------------------------: | -------------------------: | --------------------------: | ----------------: |
-| v1: homopolymer level, symmetric context    |                      0.04 |                       0.07 |                        0.74 |              0.55 |
-| **per strand, read-direction bases**        |                  **0.24** |                   **0.14** |                    **0.74** |          **0.55** |
-| + position in read                          |                      0.24 |                       0.10 |                        0.73 |              0.54 |
-| + simulated Ion flows                       |                      0.22 |                       0.08 |                        0.74 |              0.53 |
-| + 2–3 bp runs in training                   |                      0.22 |                       0.10 |                        0.71 |              0.47 |
-| per-observation binomial loss (depth-weighted) |                   0.17 |                       0.11 |                        0.71 |              0.49 |
-| + blood cohort with a batch flag            |                      0.17 |                       0.12 |                        0.73 |              0.52 |
+[Notebook](notebooks/03_ml.ipynb) · [cross-validation](results/ml/cv_metrics.tsv) · [nested validation](results/ml/nested_metrics.tsv) · [calibration](results/ml/calibration_metrics.tsv) · [panel predictions](results/ml/panel_predictions.tsv)
 
-- **What helped.** Modelling each strand with read-direction bases is the only real gain: per-strand ranking within
-  4-mers improved six-fold. In read direction, A and C runs are noisier than G and T, and a previous run 5–8 bp upstream adds noise.
-- **What did not.** Read position and simulated flows did not help. The true flow phase is set by the key, barcode and primer
-  sequenced before the insert, and none of these is in the FASTQ. Short runs and a per-observation binomial loss did not help either,
-  and the robust median target worked better.
-- **Headroom.** 0.24 of a 0.97 reproducible ceiling for 4-mers. The next step is a true flowgram simulation from the read start
-  (`TCAG` + barcode adapter + AmpliSeq primer + insert, with the run's flow order from the BAM `FO` tag). This needs the primer
-  sequences and flow order from ALT.
-- **Use:** `python src/ml_predict.py --bed new_panel.bed -o predictions.tsv`, or `NoiseModel.load().predict_sequence("...")`.
-  Each homopolymer gets `pred_fwd`, `pred_rev`, `pred_noise` (the mean), `strand_asymmetry` and a risk class:
-  reliable < 2%, moderate < 5%, risky < 15%, unreliable above that.
+- **Why per strand.** For 4-mers, noise is reproducible between halves of the cohort (Spearman 0.97) but
+  uncorrelated between the two read directions of the same run: the error depends on what the read sees
+  before the run in its own direction. Features are therefore oriented in read direction for each strand.
+- **Model.** `logit(noise per strand) = a + b · length + LightGBM(context)`, nine sequence features (run base,
+  adjacent bases and repeats, local GC, previous run), no sample measurements, so it applies to a panel before
+  sequencing. The locus prediction is the mean of the two strands.
+- **Validation.** GroupKFold by amplicon (both strands and every observation of an amplicon held out together),
+  three repeats; five further split seeds; nested CV with inner tuning; amplicon bootstrap intervals.
+- **Calibration** ([ml_calibration.py](src/ml_calibration.py)): the raw locus prediction underestimates noise
+  in the common 1–2% range. Four calibrators were compared with nested, amplicon-grouped validation (inner OOF
+  fit, outer evaluation): none, linear, logit-linear and isotonic. The lowest expected calibration error wins;
+  `pred_noise` and the risk classes (reliable < 2%, moderate < 5%, risky < 15%, unreliable) use the calibrated
+  value, `pred_noise_raw` keeps the uncalibrated ranking.
+- **Use.** `python src/ml_predict.py --bed new_panel.bed -o predictions.tsv`, or
+  `NoiseModel.load().predict_sequence("...")`.
+- **Limits.** One panel and one chemistry; the model explains part of the strand-specific noise of short runs.
+  The true flow order and primer sequences (not in the FASTQ) would allow a full flowgram simulation.
 
-### Limitations
+## Limitations
 
-- Pairing of tumor and blood is unknown, so germline and somatic are separated by VAF, the blood cohort and gnomAD, not by a matched normal.
-- With a cohort of 38 and 29 samples, the background estimate is weaker at rare positions. Calls near amplicon edges (`in_primer`) and at positions
-  with background ≥ 30% are flagged rather than trusted.
-- Reads that disagree with hg19 within 2 bp of a run, or carry a substitution inside it, are excluded (`n_other`).
-Their share is reported per position.
-<!-- ALT-MAIN-END -->
+- No matched normals: germline and somatic are predicted classes. Set `ALT_PAIRS` to a TSV with `tumor` and
+  `blood` columns of full FASTQ stems if pairing is confirmed; the matched normal then decides origin.
+- Thresholds are exploratory; the calibrated background is validated on simulations, not on labelled data.
+- Exact-flank counting loses reads with an error inside a flank and runs whose flanks contain another run;
+  alignment-based counting is used as an independent check, not as ground truth.
+- Population annotation: gnomAD v2.1 (exomes + genomes) cache, UCSC snp151Common and an archived dbSNP/gnomAD
+  snapshot; conflicting sources are flagged and left unresolved. A missing frequency does not prove rarity.
+
+## Privacy
+
+`results/main/` and `results/alignment/` contain per-sample tables and stay private (gitignored).
+The submission, the notebooks and `results/main_summary/` contain aggregate data only; `make submission`
+fails if a file contains FASTQ sample identifiers. Earlier commits contain sequencing inputs: keep the
+repository private and share the `results/submission/` folder or `make review-package` archive instead.

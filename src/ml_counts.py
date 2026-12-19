@@ -4,9 +4,9 @@
 
 Каталог будується з BED панелі та hg19 тими ж правилами, що й ознаки моделі (ml_features), а
 вимірювання довжини — тією ж функцією, що й main task (hp_lengths.count_sample), тому для серій
-≥ 4 bp числа збігаються з results/main/hp_metrics.tsv.
+≥ 4 bp числа збігаються з results/alignment/hp_metrics.tsv.
 
-Виходи (results/ml/): catalog_ml.tsv, hp_metrics_ml.tsv.
+Виходи: results/ml/catalog_ml.tsv, results/alignment/hp_metrics_ml.tsv (дані по зразках, приватно).
 """
 
 import multiprocessing as mp
@@ -53,7 +53,7 @@ def main() -> None:
         df = pd.concat(pool.map(count_sample, jobs), ignore_index=True)
     print(f"Підраховано за {time.time() - t:.0f} с")
     keep = ["sample", "group", "hp_id", "depth", "depth_fwd", "depth_rev", "n_0_fwd", "n_0_rev", "n_other"]
-    write_tsv(df[keep], ml_dir / "hp_metrics_ml.tsv")
+    write_tsv(df[keep], out_dir(cfg, "main_dir") / "hp_metrics_ml.tsv")  # дані по зразках — приватно
 
 
 if __name__ == "__main__":

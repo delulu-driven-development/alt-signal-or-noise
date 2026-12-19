@@ -6,10 +6,10 @@
 - gnomAD v2.1 (екзоми + геноми, GraphQL API) — частота алеля. Геноми потрібні: найнестабільніші
   гомополімери інтронні (ERBB4 A14, NPM1 T13), і в екзомах їх немає, а там є поширені поліморфізми
   (ERBB4 A13 AF 0.44, NPM1 T12 AF 0.25). Вікна запитів — як у src/analysis/annotate_popfreq.py
-  гілки main-task, тому кеш results/main/gnomad_cache/ спільний з нею.
+  гілки main-task, тому кеш results/alignment/gnomad_cache/ спільний з нею.
 - Ensembl REST (dbSNP) — rsID і клінічна значущість (ClinVar).
 
-Вихід: results/main/hp_population_variants.tsv (його використовує classify.py):
+Вихід: results/alignment/hp_population_variants.tsv (його використовує classify.py):
   hp_id, gene, source, variant_id, delta, bin, af, ac, an, clinical_significance.
 Сирі відповіді кешуються — повторний запуск працює без мережі.
 """

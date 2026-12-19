@@ -9,7 +9,7 @@ mean, SD, CV, медіана — для всієї когорти та окре�
 Рейтинг — за медіаною indel_frac: вона стійка до поодиноких справжніх варіантів
 (germline-носій з VAF 50% зсуває середнє, але не медіану).
 
-Виходи (results/main/):
+Виходи (results/alignment/):
   cohort_ranking.tsv           — повна таблиця статистик, відсортована за нестабільністю
   homopolymer_hotspots.bed     — нестабільні гомополімери у форматі Homopolymer_Hotspots_Example.bed
 """

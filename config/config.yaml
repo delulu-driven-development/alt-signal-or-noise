@@ -4,7 +4,7 @@
 data_dir: data
 
 inputs:
-  reference: zhg19.fasta
+  reference: hg19.fasta
   panel_bed: OncoPanel_Hotspot_210_Designed.bed
   hotspots_bed: hotspot_region_Ion_AmpliSeq_CHPv2_Hotspots.bed
   fastq_groups: # група -> підпапка з FASTQ
@@ -17,7 +17,7 @@ catalog_additional: results/warmup/homopolymers_additional.tsv
 
 outputs:
   bam_dir: results/bam
-  main_dir: results/main
+  main_dir: results/alignment   # незалежна перевірка на BAM і дані для ML (приватно)
 
 align:
   preset: sr # minimap2 short-read preset
