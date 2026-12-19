@@ -30,3 +30,27 @@ def test_alt_delivery(tmp_path):
     bed.write_text(original.rsplit("\n", 2)[0] + "\n")
     with pytest.raises(ValueError, match="Missing BED"):
         validate_submission(tmp_path)
+
+
+def test_notebook_project_imports():
+    """Resolve project imports without executing analysis or IPython magics."""
+    import ast
+    import json
+    from importlib import import_module
+
+    for path in sorted((root / "notebooks").glob("*.ipynb")):
+        for cell in json.loads(path.read_text())["cells"]:
+            if cell["cell_type"] != "code":
+                continue
+            for line in cell["source"]:
+                line = line.strip()
+                if not line.startswith(("from src ", "from src.", "import src.")):
+                    continue
+                statement = ast.parse(line).body[0]
+                for alias in statement.names:
+                    if isinstance(statement, ast.Import):
+                        import_module(alias.name)
+                    else:
+                        module = import_module(statement.module)
+                        if not hasattr(module, alias.name):
+                            import_module(f"{statement.module}.{alias.name}")
