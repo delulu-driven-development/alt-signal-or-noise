@@ -7,6 +7,20 @@ homopolymer of a 210-amplicon panel and every one of 67 samples (38 tumor, 29 bl
 run length in the reads differs from hg19, rank the least stable regions, and classify every observed length
 change as **noise**, **germline**, **somatic** or **unresolved**. A bonus model predicts noisy runs from sequence alone.
 
+## Підсумки для журі
+
+Почніть із [короткого висновку та переліку файлів](results/submission/README.md). У [презентації](results/submission/presentation.pdf) показано рейтинг ділянок, докази для кандидатів і результати моделі для нових панелей.
+
+Команда `make submission review-package` збирає матеріали з готових таблиць і створює `results/ALT_review.zip`. Для перевірки розпакуйте архів і відкрийте `results/submission/README.md`. Архів містить скорочені позначення зразків. Для повторного аналізу з нуля потрібні окремі файли FASTQ та геном hg19.
+
+### Як перевірити розпакований архів
+
+Виконайте команди з кореня архіву після встановлення залежностей із `requirements.txt` у `.venv`.
+
+- `make submission` відтворить матеріали для захисту з готових таблиць без FASTQ.
+- `.venv/bin/python -m pytest -q --deselect=tests/test_main.py::Counting` перевірить код без геному. Три тести підрахунку прочитань потребують hg19.
+- Щоб виконати всі тести, додайте `data/hg19.fasta` і запустіть `make test`. Для повного перерахунку з FASTQ використовуйте `make all`.
+
 ## Як оцінити можливі наслідки зміни довжини повтору
 
 [Пояснення та приклади](results/bio_annotation/REPORT.md) · [Розділ 10 у ноутбуці](notebooks/02_main_task.ipynb) · [Презентація для журі](results/submission/presentation.pdf)
