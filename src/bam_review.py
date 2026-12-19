@@ -50,6 +50,7 @@ def compare_ids(row, fastq, genome, bam):
         "gene": row.gene,
         "chrom": row.chrom,
         "start": a,
+        "delta": row.delta,
         "primary_overlap": len(overlap),
         "spanning": len(spanning),
         "exact_at_locus": len(anchored),
@@ -66,12 +67,16 @@ def main():
     parser.add_argument("table", type=Path, nargs="?", default=out / "review.tsv")
     args = parser.parse_args()
     table = pd.read_table(args.table)
+    rows = verify(table[table.classification.str.endswith("_candidate")])
+    out.mkdir(exist_ok=True)
+    rows.to_csv(out / "bam_review.tsv", sep="\t", index=False)
+
+
+def verify(table):
     files = fastq_files()
     rows = []
     with pysam.FastaFile(str(root / "data/hg19.fasta")) as genome:
         for row in table.itertuples():
-            if not row.classification.endswith("_candidate"):
-                continue
             (fastq,) = [
                 p
                 for p in files
@@ -85,8 +90,7 @@ def main():
                 rows.append(compare_ids(row, fastq, genome, bam))
     if not rows:
         raise ValueError("No candidates")
-    out.mkdir(exist_ok=True)
-    pd.DataFrame(rows).to_csv(out / "bam_review.tsv", sep="\t", index=False)
+    return pd.DataFrame(rows)
 
 
 if __name__ == "__main__":

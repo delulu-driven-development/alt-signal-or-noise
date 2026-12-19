@@ -26,6 +26,10 @@ def refresh(local, data):
     qc = pd.read_table(local / "qc.tsv")
     save(qc.groupby(["tissue", "outlier"]).size().reset_index(name="count"), "burden")
     variants = pd.read_table(local / "variants.tsv", low_memory=False)
+    save(
+        variants.groupby("review_tier").size().reset_index(name="count"),
+        "review_counts",
+    )
     save(variants.groupby("classification").size().reset_index(name="count"), "classes")
     tested = variants.dropna(subset=["q_value"]).copy()
     for col in ["bg_rate", "vaf"]:

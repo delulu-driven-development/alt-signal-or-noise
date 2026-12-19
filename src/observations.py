@@ -57,7 +57,7 @@ def observations(sites, files, samples):
                 baseline = np.median(bg) if len(bg) else np.nan
                 recurrent = sum(bg >= 0.2)
                 peer = peer_mask(blood, depth, j)
-                stats = background(v, depth, peer)
+                stats = background(v, depth, peer, with_depth=True)
                 fd = forward_depth[j]
                 rd = depth[j] - fd
                 variants.append(
@@ -113,6 +113,7 @@ def observations(sites, files, samples):
             "bg_n",
             "bg_rate",
             "rho",
+            "bg_inv_depth",
             "forward_depth",
             "reverse_depth",
         ],

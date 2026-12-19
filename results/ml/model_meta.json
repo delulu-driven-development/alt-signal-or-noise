@@ -1,0 +1,51 @@
+{
+  "model": "compact",
+  "cv_seeds": [
+    0,
+    1,
+    2
+  ],
+  "stability_seeds": [
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "tree_params": {
+    "n_estimators": 300,
+    "learning_rate": 0.03,
+    "num_leaves": 4,
+    "min_child_samples": 30,
+    "subsample": 0.8,
+    "subsample_freq": 1,
+    "colsample_bytree": 0.8,
+    "reg_lambda": 1.0,
+    "verbose": -1
+  },
+  "target": "logit(share of reads with wrong homopolymer length) per strand, read-direction context",
+  "formula": "logit(noise_strand) = intercept + slope * length + LightGBM(read-direction context)",
+  "intercept": -7.885304442696125,
+  "slope_per_bp": 0.9069706511753678,
+  "loss": "median",
+  "features": [
+    "length",
+    "base",
+    "up_hp_dist",
+    "up_hp_len",
+    "up_run2",
+    "dn_run2",
+    "gc_10",
+    "up1",
+    "dn1"
+  ],
+  "categorical": [
+    "base",
+    "up1",
+    "dn1"
+  ],
+  "flow_order": "TACGTACGTCTGAGCATCGATCGATGTACAGC",
+  "n_units": 896,
+  "base_codes": "0=A 1=C 2=G 3=T 4=N/outside",
+  "hp_noise": "mean of the two strand predictions"
+}

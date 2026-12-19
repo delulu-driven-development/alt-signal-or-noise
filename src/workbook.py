@@ -8,7 +8,7 @@ def summary_notes(files, samples, sites, regions, var, alleles, review, qc):
     notes = [
         (
             "Screen only",
-            "BH q < 0.01 does not guarantee 1% FDR. Audit null simulation flagged 18 of 140 blocks. No confirmed somatic mutations.",
+            "BH q < 0.01 does not guarantee 1% FDR. Local null simulation flagged 21 of 140 blocks. No confirmed somatic mutations.",
         ),
         (
             "Shared reads",
@@ -36,7 +36,7 @@ def summary_notes(files, samples, sites, regions, var, alleles, review, qc):
         ),
         (
             "Review",
-            f"{sum(var.classification == 'germline_het_candidate')} possible heterozygotes. {sum(var.classification == 'uncertain_tumor_signal')} tumor signals failed direction checks. No matched normals established.",
+            f"{sum(var.classification == 'germline_het_candidate')} possible heterozygotes. {sum(var.classification == 'uncertain_tumor_signal')} tumor signals failed direction checks. Check normal_depth and normal_alt for confirmed pairs.",
         ),
         (
             "Regions",
@@ -56,11 +56,11 @@ def summary_notes(files, samples, sites, regions, var, alleles, review, qc):
         ),
         (
             "Germline",
-            "Outlier VAF 30–70% with peer background <10%. A tumor-only observation cannot establish inheritance.",
+            "Blood outlier VAF 30–70% with peer background <10%. A tumor-only observation cannot establish inheritance.",
         ),
         (
             "Somatic",
-            "Tumor excess ≥3 percentage points, VAF <30%, both directions, no common allele or blood carrier ≥20%. Check SampleQC for outlier burden.",
+            "Tumor excess ≥3 points with both directions. Unpaired high VAF remains unresolved. See additional_review.tsv for secondary and technical flags.",
         ),
         (
             "Limits",
@@ -187,6 +187,7 @@ def write_workbook(out, notes, regions, amps, review, qc, alleles, var, original
             ("Regions", regions),
             ("Amplicons", amps),
             ("Review", review),
+            ("AdditionalReview", var[var.review_tier.isin(["secondary", "technical"])]),
             ("SampleQC", qc),
             ("Alleles", alleles),
             ("Variants", var),

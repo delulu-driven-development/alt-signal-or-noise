@@ -1,10 +1,55 @@
+# ALT — Signal or Noise? Homopolymer Artifacts in a Cancer Sequencing Panel
+
+Winter Omics Hackathon 2026 · Kyiv School of Economics · task by ALT
+
+Ion Torrent reads often get the length of a homopolymer (`AAAAAA`) wrong by one or two bases. For every
+homopolymer of a 210-amplicon panel and every one of 67 samples (38 tumor, 29 blood) we measure how often the
+run length in the reads differs from hg19, rank the least stable regions, and classify every observed length
+change as **noise**, **germline**, **somatic** or **unresolved**. A bonus model predicts noisy runs from sequence alone.
+
+<!-- SUMMARY-START -->
+<!-- SUMMARY-END -->
+
+## Quick start
+
+```sh
+python -m venv .venv && .venv/bin/pip install -r requirements.txt
+git lfs pull && gzip -dk data/hg19.fasta.gz     # or put hg19.fasta, tumor/, blood/ and the BED files in data/raw
+make all DATA=data/raw                          # the complete analysis, ~1 h on 16 cores
+make test                                       # pytest (python -m pytest -q tests)
+```
+
+| Target | What it runs | Output |
+|---|---|---|
+| `make warmup` | homopolymer catalogue (`src/warmup.py`) | `results/warmup/` |
+| `make main` | primary analysis: exact-flank counts, background screen, ranking (`src/main.py`) | `results/main/` (private) |
+| `make alignment` | independent BAM-based measurement (minimap2 via `mappy`) | `results/alignment/` (private) |
+| `make validation` | evidence reconciliation and BAM check, final classes, null calibration, false-negative benchmark | `results/main_summary/` |
+| `make ml` | noise model, nested validation, calibration, panel predictions | `results/ml/` |
+| `make figures notebooks` | figures and executed notebooks | `results/figures/`, `notebooks/` |
+| `make submission` | jury files, slides, the summary block of this README | `results/submission/` |
+| `make all` | everything above, in dependency order, then the tests | |
+
+A step whose outputs are newer than its inputs is skipped. No external binaries are needed: alignment uses
+minimap2 through `mappy`; sorting and indexing use the samtools code bundled in `pysam`.
+
+## Repository layout
+
+```text
+results/
+├── warmup/          homopolymer catalogue (430 primary + 18 edge runs)
+├── main/            primary analysis per sample (private, gitignored)
+├── main_summary/    official aggregate tables: regions, alleles, final classes, evidence, calibration
+├── alignment/       independent BAM-based measurement and ML inputs (private; public annotation caches kept)
+├── ml/              noise model, validation and calibration
+├── figures/         warmup/ · main/ · ml/ · validation/
+└── submission/      hotspots.bed · regions.tsv · classification.tsv · candidate_evidence.tsv · presentation.pdf
+notebooks/           01_warmup · 02_main_task · 03_ml (executed)
+src/                 analysis code (see the module table in each section)
+tests/               pytest suite
+```
+
 <!-- ALT-WARMUP-START -->
-
-# ALT — Homopolymer Panel Analysis
-
-Winter Omics Hackathon 2026
-Kyiv School of Economics
-
 ## Warm-up
 
 ### Objective
@@ -145,208 +190,165 @@ clinical significance.
 
 <!-- ALT-WARMUP-END -->
 
-## Main problem
+## Main analysis
 
-### Audit corrections
+### Measurement
 
-**Exploratory screen only.** In the independent null stress test, simulated
-beta-binomial noise (mean 0.04, rho 0.002, seed 584, five repetitions of
-the observed depth matrices) produced at least one BH rejection in 18 of
-140 blocks of 32 loci using fitted backgrounds. The nominal 0.01 cutoff
-does not establish 1% FDR. This experiment does not estimate real cohort
-accuracy. We separate 13 BH hits below 3% VAF as below_vaf_threshold.
+A read counts for a locus only if it contains both exact 9-base hg19 flanks with an uninterrupted run between
+them; the observed run length is read directly from the sequence, not from the position of an indel in the
+CIGAR string (aligners place homopolymer indels anywhere in the run). Each read counts once per locus in
+either orientation. Depth is the number of such reads. Duplicates are not removed (amplicon data).
+Sensitivity checks repeat the count with 7-base flanks and with Q20 bases only.
 
-- Use primary_rank for the 430 primary runs (421 ranked). rank includes
-  boundary overlaps. near_edge_5bp is a distance proxy, not a primer map.
-  Tissue medians and P90 are suppressed below ten eligible samples.
-- [Reference audit](results/main_summary/flank_audit.tsv) counts exact 9-base
-  flank pairs on both orientations of hg19 with variable repeat length,
-  including zero. 113 pairs have multiple placements. ambiguous9 describes
-  a locus, not a mapping quality. This analysis does not perform full BAM
-  adjudication. With the same minimum of ten eligible samples, Q20 retains
-  369 loci and just three of the original top 20 remain in the Q20 top 20.
-- The 32 outliers span 31 loci. In the audit, the two PIK3CA deletions
-  co-occurred on 20 of 1,176 jointly spanning reads (71 and 121 single
-  events, 964 neither). These signals are dependent. MET is quality-sensitive.
-- [AC and AN](results/main_summary/gnomad_counts.tsv) come from the archived
-  d850eb8 gnomAD cache, exome and genome counts combined. combined_af is
-  AC/AN. af_conflict flags absolute differences above 0.10 from UCSC.
-  ERBB4 and NPM1 +2 have UCSC frequencies above 97% but combined AF below
-  0.22%. Treat flagged records as unresolved. Missing evidence is not zero.
+| Stage | Modules |
+|---|---|
+| Inputs and read counting | [inputs](src/inputs.py), [counting](src/counting.py) |
+| Measurements and population annotation | [observations](src/observations.py), [annotations](src/annotations.py) |
+| Background screen | [screening](src/screening.py) |
+| Ranking, bootstrap, reliability categories | [cohort](src/cohort.py), [stability](src/stability.py) |
+| Candidate review (local haplotype alignment, Q20) | [review](src/review.py) |
+| Evidence reconciliation, BAM check | [finalize](src/finalize.py), [evidence](src/evidence.py), [bam_review](src/bam_review.py) |
+| Final classes: detection → origin | [final_calls](src/final_calls.py) |
+| Exports, Excel, aggregate tables, submission | [report](src/report.py), [workbook](src/workbook.py), [summary](src/summary.py), [submission](src/submission.py), [presentation](src/presentation.py) |
 
-Never distribute the full repository as a public artifact. Its history
-includes sequencing inputs. Use access-controlled delivery for sample data.
+### Cohort statistics and ranking
 
-### Results for ALT
+For each sample, the non-reference fraction is the share of usable reads whose run length differs from hg19
+(samples with ≥ 30 usable reads). Per locus, `regions.tsv` reports the median (ranking key: one vote per
+sample, robust to the few carriers of a real variant), mean, SD, CV, MAD, IQR and P90, tissue and read-direction
+medians, a bootstrap 95% interval of the median and rank (1,000 within-tissue resamples), and the 7-base-flank,
+Q20, depth ≥ 50 and flagged-sample-excluded medians. CV is undefined at a zero mean and flagged
+(`cv_unstable`) when the mean is below 1%. A locus is ranked with ≥ 10 eligible samples.
 
-| Deliverable                                                    | Contents                                                                 |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| [Executed notebook](notebooks/main.ipynb)                      | English interpretation, methods, figures and sensitivity checks          |
-| [Regions](results/main_summary/regions.tsv)                    | 448 hg19 intervals, coverage, rank, tissue and direction statistics      |
-| [Hotspots BED](results/main_summary/hotspots.bed)              | Six-column bedDetail with one row per observed nonreference length       |
-| [Alleles and classification](results/main_summary/alleles.tsv) | Observed changes, pooled VAF, population annotations and counts by class |
-| [Amplicons](results/main_summary/amplicons.tsv)                | All 210 intervals sorted by their most unstable ranked overlap           |
+`region_category` turns this into a reliability call (threshold 5% wrong-length reads):
 
-**Interpretation.** Of 448 runs, 435 had at least 30 spanning reads in ten or
-more samples. ERBB4 A14 and NPM1 T13 led the ranking at 96.0% and 85.4%
-median nonreference reads, respectively. NPM1 had only seven eligible samples
-at depth 50, so its rank depends on the coverage threshold. Excluding all
-seven flagged samples preserved the ranking closely (Spearman 0.998 across
-435 loci). A nonreference fraction includes technical and biological effects.
+| Category | Rule |
+|---|---|
+| `consistently_unstable` | bootstrap 95% CI of the median lies above 5% |
+| `potentially_unstable` | the CI reaches 5%, its lower bound does not |
+| `quality_sensitive` | unstable overall, but below 5% when only Q20 bases count (and at least halved) |
+| `stable` | the whole CI lies below 5% |
+| `insufficient_coverage` | fewer than ten samples with ≥ 30 usable reads |
 
-The screen flagged one blood PTEN insertion compatible with
-heterozygosity and three tumor candidates (two PIK3CA deletions and one
-MET insertion). The tumor calls cluster in one sample with 32 outliers,
-26 of which have directional imbalance.
-MET had zero support in 132 Q20 reads. The other three candidates lacked
-sufficient Q20 coverage. These observations warrant follow-up. No somatic
-origin or mismatch repair status is established by this unpaired analysis.
+Long runs (≥ 7 bp) rarely have spanning reads with all-Q20 bases; their Q20 check is not possible and is noted
+in `category_note`.
 
-![Cohort ranking](results/figures/main/03_ranking.png)
+### Background model
 
-### Analysis modules
+For each observed alternate length, a beta-binomial background is fitted from the other samples of the
+**same tissue** (blood and tumor come from different runs; blood is about twice as noisy), leaving out the
+tested sample, including zero counts, after trimming high outliers. Plug-in moments from ~10–35 peers are
+anti-conservative: in a null simulation they produced false BH hits in 21 of 140 blocks. The screen therefore
+uses a **predictive dispersion**: the per-locus dispersion is shrunk upwards towards the pooled dispersion of
+the same tissue and run length (empirical Bayes, 40 pseudo-samples, never lowered) and inflated by the sampling
+variance of the estimated mean. Tests run at depth ≥ 100 with ≥ 5 supporting reads; Benjamini–Hochberg
+correction over the whole family (skipped eligible tests count as p = 1). See
+[null_calibration.tsv](results/main_summary/null_calibration.tsv).
 
-[main.py](src/main.py) coordinates the following stages.
+### Classification: detection first, origin second
 
-| Stage                                            | Modules                                                                                               |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
-| Locate inputs and count reads                    | [inputs](src/inputs.py), [counting](src/counting.py)                                                  |
-| Build measurements and classify observed lengths | [observations](src/observations.py), [annotations](src/annotations.py), [screening](src/screening.py) |
-| Rank loci and review candidates                  | [cohort](src/cohort.py), [review](src/review.py)                                                      |
-| Export private tables, BED and Excel             | [report](src/report.py), [workbook](src/workbook.py)                                                  |
-| Refresh notebook tables                          | [summary](src/summary.py)                                                                             |
+[final_calls.py](src/final_calls.py) answers two separate questions for every observation
+(sample × homopolymer × observed length):
 
-### Reproduction
+**1. Detection — is it different from the technical background?**
 
-From the project root after the warm-up setup, use the project environment.
+| Status | Rule | Final class |
+|---|---|---|
+| background | within the same-tissue background (or depth 30–99 without a tail signal) | noise |
+| strand_artifact | significant, but the excess is on one read direction: VAF ratio > 3× (Fisher p < 0.01), or one direction significant (p < 0.001) while the other is at background (p ≥ 0.05) | noise |
+| insufficient | depth < 30, fewer than ten peers, or < 20 reads on one direction | unresolved |
+| weak_signal | borderline BH (q 0.01–0.05), depth 30–99 tail test, or VAF < 3% | unresolved |
+| high_background | significant at a locus whose own noise is ≥ 30% | unresolved |
+| signal | BH q < 0.01, VAF ≥ 3%, support on both directions | → origin |
 
-```sh
-python -m pip install -r requirements.txt
-python -m unittest discover -s tests
-python src/main.py
-```
+**2. Origin of a detected signal** (no matched normals: germline and somatic are predicted classes)
 
-The main run needs data/hg19.fasta and the local FASTQ files. If the
-expanded FASTQs are in data/raw/blood and data/raw/tumor, set
-`export ALT_FASTQ_DIR=data/raw` before running the commands. The analysis
-checks sample names for duplicates, requires 29 blood and 38 tumor files,
-and validates annotation columns before reading the cohort. It uses the
-six matching UCSC hg19 snp151Common
-records in results/main_summary/ucsc_panel.tsv offline. An absent match
-means unknown frequency. Verify the completed core report with
-`(cd results/main && sha256sum -c COMPLETE.sha256)`. This manifest excludes
-optional analyses. A missing manifest or failed checksum means the report
-should not be used.
+| Class | Evidence |
+|---|---|
+| germline | blood at VAF 30–70% or ≥ 85%; or a common population allele (AF ≥ 1%); or carried at ≥ 20% by other blood samples |
+| somatic | tumor, excess ≥ 3 pp over background, ≥ 5 clean blood controls, no population flag; a tumor VAF ≥ 30% outside the germline bands (35–65%, ≥ 85%) is kept as a low-confidence somatic call rather than excluded. With a confirmed pair (`ALT_PAIRS`), zero support in the matched normal at depth ≥ 100 |
+| unresolved | conflicting population sources, germline-compatible tumor VAF without other evidence, blood signals outside germline VAF (mosaicism/CHIP), too few controls, too small an excess |
 
-Run `python -m src.sensitivity` after the main analysis to regenerate
-[Q20 ranks](results/figures/main/09_q20.png) and the
-[null simulation](results/figures/main/10_null.png). With loci sorted by
-chromosome string and start, blood first, five repeats per tissue and
-seed 584, 21 of 140 blocks had BH hits with fitted backgrounds and 1 of
-140 with known parameters. The independent audit above used a separate
-simulation run. Block composition and random draws affect the totals.
-The bands show the 5th–95th percentiles across blocks.
+**Confidence** is graded separately for the signal and for its origin (High / Moderate / Low / Insufficient);
+`confidence` is the weaker of the two. Signal confidence drops with missing or contradicting Q20 support,
+exact-flank vs alignment VAF differing > 2×, a sample QC warning or an ambiguous hg19 locus. Unpaired somatic
+calls are at most Moderate. `evidence_flags` lists every reason. Low coverage is never called noise.
 
-With indexed single-end BAMs in results/bam, run `python -m src.bam_review`
-to produce private results/main/bam_review.tsv. The check joins FASTQ IDs
-to primary alignments and requires exact flanks between mapped endpoints.
-Outside-overlap and unresolved reads are recorded separately. This measures
-concordance on the same reads and cannot establish biological origin.
+[candidate_evidence.tsv](results/main_summary/candidate_evidence.tsv) lists every non-noise signal with the
+exact-flank VAF, the alignment VAF, Q20 support, background, q-value, class, confidence and main limitation,
+including signals seen by one method only.
 
-Keep `results/main/` private. Main.xlsx contains Summary, Regions,
-Amplicons, Review, SampleQC, Alleles, Variants and Samples. The private
-samples.tsv covers all 30,016 sample–locus pairs. variants.tsv includes
-57,083 observed alternate lengths with depth, directional counts, VAF,
-background and decision reasons. Missing length calls have zero support
-at positive depth. At depth zero the fraction is undefined.
+### Interpretation
 
-### Reading the tables
+- Homopolymer length errors are overwhelmingly technical and predictable: noise rises steeply with run length,
+  deletions outnumber insertions, and runs ≥ 8 bp are beyond reliable indel calling on this chemistry.
+- The main trap is single-direction artifacts: some G4 runs lose a base on one read direction in most reads,
+  so their total VAF looks like a heterozygous variant. They are noise.
+- ERBB4 A14 and NPM1 T13 mix machine error with real population length alleles (gnomAD v2.1 genomes).
+- The PTEN A6 insertion in a blood sample (ClinVar pathogenic allele, ~50% VAF on both directions) is a
+  germline call that needs orthogonal confirmation before any clinical use.
+- The tumor calls cluster in one sample with an outlier burden; two PIK3CA deletions share reads and are not
+  independent; MET has no Q20 support. Together this suggests, but does not establish, mismatch-repair
+  deficiency (test MSI status).
 
-Join BED column 4 to allele_id. Coordinates are zero-based and half-open.
-REF and OBS contain the full reference and observed runs. ANCHOR is the
-preceding reference base. Identifiers are local, without implied COSMIC
-matches. The provided BED example has no cohort columns, so use the
-companion regions.tsv joined by chrom, start and end. The panel_set field
-separates 430 primary runs and 18 short boundary overlaps. Amplicons can
-share overlapping runs. A blank rank indicates inadequate coverage.
+## Independent validation
 
-Allele class columns count positive sample observations at **all** depths.
-The prevalence and pooled_vaf columns use only samples with depth ≥30
-and include eligible samples with no alternate reads. A region can contain
-multiple distinct changes and a change can receive different calls across
-samples. Noise denotes observations not selected by the screen, including weak support. Low depth and unresolved
-signals remain separate from biological candidates.
+- **Alignment-based measurement** (`make alignment`, [align.py](src/align.py), [hp_lengths.py](src/hp_lengths.py)):
+  minimap2 alignments, run length between aligned 2-base anchors, the same catalogue. Locus instability agrees
+  with the exact-flank measurement; per-observation VAFs are joined into the evidence table.
+- **FASTQ recount and BAM overlap** (`python -m src.finalize --bam`): every reviewed record is recounted from
+  FASTQ and placed against primary alignments.
+- **Ranking stability**: bootstrap intervals, Q20, 7-base flanks, depth ≥ 50 and excluding flagged samples
+  (notebook 02, section 6; [Q20 ranks](results/figures/main/09_q20.png)).
 
-### Methods and limitations
+## Statistical validation
 
-Count each read once per locus in either orientation using exact 9-base
-flanks and a pure repeat between them. Depth is the number of usable
-spanning reads. Missing fractions indicate no usable reads. Sensitivity
-checks repeat counting with 7-base flanks and with Phred+33 Q20 across
-the repeat and adjacent bases. Review compares local haplotypes with
-12-base flanks using edlib, allowing two edits and rejecting ties.
-This is local validation on the same reads. Partial reads, interruptions,
-primer overlap, PCR dependence and off-target matches can bias estimates.
+- **Null calibration** ([sensitivity.py](src/sensitivity.py)): one null alternate length per locus on the
+  observed depth matrices, three null scenarios, five repeats per tissue, blocks of 32 loci. Compares known
+  parameters, the plug-in background and the calibrated predictive background
+  ([figure](results/figures/main/10_null.png)).
+- **False-negative benchmark** ([filter_benchmark.py](src/filter_benchmark.py)): VAF 0–80%, depth 30–2,000,
+  background by run length (0.4%–18%), balanced and asymmetric read directions and one-direction artifacts,
+  scored with the same detection → origin classification. Reports sensitivity, false-negative rate, false
+  calls, precision at 1% prevalence and review workload
+  ([fn_metrics.tsv](results/main_summary/fn_metrics.tsv), [figure](results/figures/validation/fn_sensitivity.png)).
+  Synthetic: no claims about patient-level accuracy.
 
-Rank regions by median nonreference fraction across samples with depth
+## Bonus · predicting noise from sequence
 
-> =30, requiring ten such samples. Alleles includes zero-support samples
-> in its denominators. Variants contains observed nonreference lengths.
-> Use the Summary sheet for decision rules. These exploratory thresholds
-> are uncalibrated. A failed directional check warrants review. Matched
-> normal samples and independent confirmation are needed to establish origin.
+[Notebook](notebooks/03_ml.ipynb) · [cross-validation](results/ml/cv_metrics.tsv) · [nested validation](results/ml/nested_metrics.tsv) · [calibration](results/ml/calibration_metrics.tsv) · [panel predictions](results/ml/panel_predictions.tsv)
 
-Population matching uses single-mapping pure repeat indels within the run
-with the same length change. A missing frequency in this historical common
-variant subset cannot establish rarity or absence. AF and read VAF have
-different denominators.
+- **Why per strand.** For 4-mers, noise is reproducible between halves of the cohort (Spearman 0.97) but
+  uncorrelated between the two read directions of the same run: the error depends on what the read sees
+  before the run in its own direction. Features are therefore oriented in read direction for each strand.
+- **Model.** `logit(noise per strand) = a + b · length + LightGBM(context)`, nine sequence features (run base,
+  adjacent bases and repeats, local GC, previous run), no sample measurements, so it applies to a panel before
+  sequencing. The locus prediction is the mean of the two strands.
+- **Validation.** GroupKFold by amplicon (both strands and every observation of an amplicon held out together),
+  three repeats; five further split seeds; nested CV with inner tuning; amplicon bootstrap intervals.
+- **Calibration** ([ml_calibration.py](src/ml_calibration.py)): the raw locus prediction underestimates noise
+  in the common 1–2% range. Four calibrators were compared with nested, amplicon-grouped validation (inner OOF
+  fit, outer evaluation): none, linear, logit-linear and isotonic. The lowest expected calibration error wins;
+  `pred_noise` and the risk classes (reliable < 2%, moderate < 5%, risky < 15%, unreliable) use the calibrated
+  value, `pred_noise_raw` keeps the uncalibrated ranking.
+- **Use.** `python src/ml_predict.py --bed new_panel.bed -o predictions.tsv`, or
+  `NoiseModel.load().predict_sequence("...")`.
+- **Limits.** One panel and one chemistry; the model explains part of the strand-specific noise of short runs.
+  The true flow order and primer sequences (not in the FASTQ) would allow a full flowgram simulation.
 
-The [secondary population snapshot](results/main_summary/population_snapshot.tsv)
-contains the variant fields and gnomADe:ALL frequencies from the archived table
-at 2f6ff00 (results/main/hp_population_variants.tsv). Require exact run,
-alternate string and interval start. Keep the two sources separate. Only
-62 observed changes have a numeric gnomAD frequency and six have a UCSC
-frequency. Never infer clinical impact from a multiallelic rsID.
+## Limitations
 
-The screen uses a same-tissue beta-binomial background.
-For each observed length, fit leave-one-out moments using peers at depth
+- No matched normals: germline and somatic are predicted classes. Set `ALT_PAIRS` to a TSV with `tumor` and
+  `blood` columns of full FASTQ stems if pairing is confirmed; the matched normal then decides origin.
+- Thresholds are exploratory; the calibrated background is validated on simulations, not on labelled data.
+- Exact-flank counting loses reads with an error inside a flank and runs whose flanks contain another run;
+  alignment-based counting is used as an independent check, not as ground truth.
+- Population annotation: gnomAD v2.1 (exomes + genomes) cache, UCSC snp151Common and an archived dbSNP/gnomAD
+  snapshot; conflicting sources are flagged and left unresolved. A missing frequency does not prove rarity.
 
-> =30 including zero counts. For peer medians below 10%, remove high outliers
-> above median + max(3 percentage points, 5 scaled MADs) or above 25%.
-> Require ten remaining peers. Test depth >=100, support >=5. Apply BH at
-> 0.01 to the family of cohort-observed lengths per locus across samples
-> at depth >=100, padding skipped tests with p=1. These plug-in estimates
-> are exploratory and do not establish calibrated clinical false discovery rates.
+## Privacy
 
-SampleQC measures unique outlier loci per eligible site, including direction failures.
-Review records candidate status independently of sample-level and Q20 warnings.
-Inspect both before interpreting any candidate. Q20 selection can preferentially
-exclude indels. The orientation-specific medians use positive directional depth.
-In the tumor group the IQR is zero, so even a single outlier can trigger
-a sample flag. This is a sensitivity check, not an exclusion criterion.
-A shortlisted call needs VAF ≥3%, at least 20 reads and two alternative
-reads per orientation. A greater than threefold directional VAF ratio with
-Fisher p <0.01 fails QC. The heterozygous window is 30–70% with background
-below 10%. A tumor candidate additionally needs VAF below 30%, excess ≥3
-percentage points, at least five blood controls, no blood VAF ≥20% and
-no matched frequency ≥1% in either population source.
-
-### Notebooks and figures
-
-Start with [Panel design](notebooks/warmup.ipynb), then open
-[Signal or noise](notebooks/main.ipynb). Both notebooks use the same
-[plotting module](src/figures.py). The default view uses the included
-aggregate tables and requires no individual sample files or Git history.
-
-To rebuild from the private report, run `python src/main.py`, then
-`python -m src.sensitivity`. Set `REFRESH = True` in the first code cell
-of the main notebook and run all cells. Restore the default before sharing.
-To execute both notebooks from the repository root with the included data, run
-
-```sh
-python -m nbconvert --to notebook --execute --inplace notebooks/warmup.ipynb notebooks/main.ipynb
-```
-
-The figures are exported to [warm-up](results/figures/warmup) and
-[main](results/figures/main). The heatmap hides tissue groups with fewer
-than ten eligible samples. A dash indicates insufficient observations.
+`results/main/` and `results/alignment/` contain per-sample tables and stay private (gitignored).
+The submission, the notebooks and `results/main_summary/` contain aggregate data only; `make submission`
+fails if a file contains FASTQ sample identifiers. Earlier commits contain sequencing inputs: keep the
+repository private and share the `results/submission/` folder or `make review-package` archive instead.

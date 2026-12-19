@@ -17,7 +17,9 @@ def sample_qc(var, df):
         var.assign(
             outlier=(var.q_value < 0.01) & (var.vaf >= 0.03),
             candidate=var.classification.eq("somatic_candidate"),
-            biased=var.direction_qc.eq("direction imbalance"),
+            biased=var.direction_qc.eq("direction imbalance")
+            & (var.q_value < 0.01)
+            & (var.vaf >= 0.03),
         )
         .groupby(["sample", "tissue"])[["outlier", "candidate", "biased"]]
         .sum()
@@ -70,7 +72,16 @@ def rank_regions(df, original, qc, by_locus, meta):
         median_depth=("depth", "median"),
         median_nonref=("nonref_fraction", "median"),
         p90_nonref=("nonref_fraction", lambda x: x.quantile(0.9)),
+        mean_nonref=("nonref_fraction", "mean"),
+        sd_nonref=("nonref_fraction", "std"),
+        mad_nonref=("nonref_fraction", lambda x: (x - x.median()).abs().median()),
+        iqr_nonref=("nonref_fraction", lambda x: x.quantile(0.75) - x.quantile(0.25)),
     )
+    # CV is undefined at a zero mean and inflated by tiny means: flag it below 1%.
+    cohort["cv_nonref"] = cohort.sd_nonref / cohort.mean_nonref.where(cohort.mean_nonref > 0)
+    cohort["cv_unstable"] = (cohort.mean_nonref < 0.01) | (cohort.callable_samples < 10)
+    spread = ["mean_nonref", "sd_nonref", "cv_nonref", "mad_nonref", "iqr_nonref"]
+    cohort.loc[cohort.callable_samples < 10, spread] = np.nan
     for t in ["blood", "tumor"]:
         n, med = tissue_summary(df[df.tissue == t], keys)
         cohort[t + "_n"] = n
@@ -172,3 +183,34 @@ def amplicons(regions):
         ],
     ).sort_values("worst_locus", ascending=False)
     return amps
+
+
+UNSTABLE = 0.05  # same threshold as the ML risk classes and the panel-design summary
+
+
+def categorize_regions(regions, threshold=UNSTABLE):
+    """Reliability of each locus' instability call from the bootstrap and the Q20 check.
+
+    insufficient_coverage  fewer than ten samples with ≥ 30 usable reads (not ranked)
+    quality_sensitive      unstable overall, but below the threshold when only Q20 bases count
+    consistently_unstable  the bootstrap 95% interval of the median lies above the threshold
+    potentially_unstable   the interval reaches the threshold, the lower bound does not
+    stable                 the whole interval lies below the threshold
+    """
+    r = regions
+    unstable = r.median_nonref >= threshold
+    quality = (
+        unstable
+        & r.q20_median.notna()
+        & (r.q20_median < threshold)
+        & (r.median_nonref - r.q20_median >= 0.5 * r.median_nonref)
+    )
+    category = np.select(
+        [r["rank"].isna(), quality, r.median_lo >= threshold, r.median_hi >= threshold],
+        ["insufficient_coverage", "quality_sensitive", "consistently_unstable", "potentially_unstable"],
+        default="stable",
+    )
+    note = np.where(
+        unstable & r.q20_median.isna() & r["rank"].notna(), "Q20 check not possible (fewer than ten Q20 samples)", ""
+    )
+    return r.assign(region_category=category, category_note=note)

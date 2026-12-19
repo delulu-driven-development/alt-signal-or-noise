@@ -1,0 +1,137 @@
+# ALT · Signal or noise? Full analysis from FASTQ to the jury submission.
+#
+#   make all DATA=data/raw      # everything below, in dependency order
+#   make warmup                 # homopolymer catalogue of the panel (results/warmup)
+#   make main                   # primary analysis: exact-flank counts, screen, ranking (results/main, private)
+#   make alignment              # independent BAM-based measurement (results/alignment, private)
+#   make validation             # evidence reconciliation, final classes, null calibration, FN benchmark
+#   make ml                     # noise model, nested validation and calibration (results/ml)
+#   make figures notebooks      # PNGs and executed notebooks
+#   make submission             # results/submission: BED, regions, classification, evidence, slides
+#   make test                   # pytest
+#
+# DATA is the folder with hg19.fasta, tumor/, blood/ and the BED files (FASTQs must be real files,
+# not Git LFS pointers). A step whose outputs are newer than its inputs is skipped.
+
+PY   ?= .venv/bin/python
+DATA ?= data
+export ALT_DATA_DIR  := $(DATA)
+export ALT_FASTQ_DIR ?= $(DATA)
+export PYTHONWARNINGS := ignore
+
+WARMUP  := results/warmup/homopolymers.tsv
+MAIN    := results/main
+SUMMARY := results/main_summary
+ALN     := results/alignment
+ML      := results/ml
+REF     := $(DATA)/hg19.fasta
+MMI     := $(REF).sr.mmi
+CONFIG  := config/config.yaml
+BED     := $(DATA)/OncoPanel_Hotspot_210_Designed.bed
+
+MAIN_SRC := src/main.py src/inputs.py src/counting.py src/observations.py src/annotations.py \
+            src/screening.py src/cohort.py src/review.py src/stability.py src/report.py \
+            src/workbook.py src/evidence.py
+NOTEBOOKS := notebooks/01_warmup.ipynb notebooks/02_main_task.ipynb notebooks/03_ml.ipynb
+
+.PHONY: all warmup main alignment validation ml figures notebooks submission test \
+        index align coverage metrics cohort popfreq classify review-package clean-main
+
+all: warmup main alignment validation ml figures notebooks submission test
+
+# --- warm-up ----------------------------------------------------------------------------------------
+warmup: $(WARMUP)
+$(WARMUP): src/warmup.py
+	$(PY) src/warmup.py
+
+# --- primary analysis (exact 9-base flanks) ----------------------------------------------------------
+main: $(MAIN)/COMPLETE.sha256
+$(MAIN)/COMPLETE.sha256: $(WARMUP) $(MAIN_SRC)
+	$(PY) src/main.py
+
+# --- independent measurement on BAM alignments (cross-check and ML inputs) --------------------------
+alignment: coverage cohort classify
+index: $(MMI)
+$(MMI):
+	@test -f $(REF) || { echo "Missing $(REF). Run: git lfs pull && gzip -dk data/hg19.fasta.gz (or set DATA=...)"; exit 1; }
+	$(PY) src/align.py index
+
+align: $(ALN)/align_qc.tsv
+$(ALN)/align_qc.tsv: $(MMI) src/align.py
+	$(PY) src/align.py map
+
+coverage: $(ALN)/coverage.tsv
+$(ALN)/coverage.tsv: $(ALN)/align_qc.tsv src/coverage.py
+	$(PY) src/coverage.py
+
+metrics: $(ALN)/hp_metrics.tsv
+$(ALN)/hp_metrics.tsv: $(ALN)/align_qc.tsv $(WARMUP) src/hp_lengths.py $(CONFIG)
+	$(PY) src/hp_lengths.py
+
+cohort: $(ALN)/cohort_ranking.tsv
+$(ALN)/cohort_ranking.tsv: $(ALN)/hp_metrics.tsv src/cohort_stats.py $(CONFIG)
+	$(PY) src/cohort_stats.py
+
+# Network only on the first run; Ensembl and gnomAD answers are cached in $(ALN).
+popfreq: $(ALN)/hp_population_variants.tsv
+$(ALN)/hp_population_variants.tsv: $(WARMUP) src/popfreq.py
+	$(PY) src/popfreq.py
+
+classify: $(ALN)/variants_classified.tsv
+$(ALN)/variants_classified.tsv: $(ALN)/hp_metrics.tsv $(ALN)/hp_population_variants.tsv src/classify.py $(CONFIG)
+	$(PY) src/classify.py
+
+# --- validation: evidence, final classes, null calibration, false-negative benchmark ----------------
+validation: $(MAIN)/classification.tsv $(SUMMARY)/null_calibration.tsv $(SUMMARY)/fn_metrics.tsv
+
+$(MAIN)/classification.tsv: $(MAIN)/COMPLETE.sha256 $(ALN)/variants_classified.tsv src/finalize.py \
+                            src/final_calls.py src/bam_review.py src/summary.py
+	$(PY) -m src.finalize --bam
+
+$(SUMMARY)/null_calibration.tsv: $(MAIN)/COMPLETE.sha256 src/sensitivity.py src/screening.py
+	$(PY) -m src.sensitivity
+
+$(SUMMARY)/fn_metrics.tsv: src/filter_benchmark.py src/screening.py src/final_calls.py
+	$(PY) -m src.filter_benchmark
+
+# --- machine learning ------------------------------------------------------------------------------
+ml: $(ML)/panel_predictions.tsv $(ML)/nested_metrics.tsv $(ML)/pilot/predictions.tsv
+
+$(ALN)/hp_metrics_ml.tsv: $(ALN)/align_qc.tsv src/ml_counts.py src/ml_features.py
+	$(PY) src/ml_counts.py
+
+$(ML)/noise_model.txt: $(ALN)/hp_metrics_ml.tsv $(ALN)/variants_classified.tsv $(ALN)/hp_metrics.tsv \
+                       src/ml_features.py src/ml_model.py src/ml_baseline.py src/ml_train.py $(CONFIG)
+	$(PY) src/ml_train.py
+
+$(ML)/nested_metrics.tsv: $(ML)/noise_model.txt src/ml_validate.py
+	$(PY) src/ml_validate.py
+
+$(ML)/calibrator.json: $(ML)/noise_model.txt src/ml_calibration.py
+	$(PY) src/ml_calibration.py
+
+$(ML)/panel_predictions.tsv: $(ML)/noise_model.txt $(ML)/calibrator.json src/ml_predict.py
+	$(PY) src/ml_predict.py --bed $(BED) -o $@
+
+$(ML)/pilot/predictions.tsv: $(ML)/nested_metrics.tsv $(ML)/calibrator.json src/ml_predict.py
+	$(PY) src/ml_predict.py --bed $(BED) --pilot-depths $(ML)/pilot/depths.tsv -o $@
+
+# --- figures, notebooks, submission, tests ----------------------------------------------------------
+figures:
+	$(PY) src/ml_figures.py
+	$(PY) -m src.validation_figures
+
+notebooks: figures
+	$(PY) -m nbconvert --to notebook --execute --inplace $(NOTEBOOKS)
+
+submission:
+	$(PY) -m src.submission
+
+test:
+	$(PY) -m pytest -q tests
+
+review-package:
+	$(PY) -m src.package
+
+clean-main:
+	rm -f $(MAIN)/COMPLETE.sha256 $(MAIN)/classification.tsv $(SUMMARY)/null_calibration.tsv $(SUMMARY)/fn_metrics.tsv

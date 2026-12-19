@@ -20,6 +20,13 @@ results/validation/*.log
 !/data/*.bed
 !/data/hg19.fasta.fai
 !/data/hg19.fasta.gz
+
 /results/main/
 /results/bam/
 /results/.main-*/
+/results/alignment/*
+!/results/alignment/gnomad_cache/
+!/results/alignment/ensembl_cache.json
+!/results/alignment/hp_population_variants.tsv
+*.bai
+*.mmi

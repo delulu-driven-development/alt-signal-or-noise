@@ -5,10 +5,12 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from src.annotations import annotate
-from src.cohort import amplicons, link_alleles, rank_regions, sample_qc
+from src.cohort import amplicons, categorize_regions, link_alleles, rank_regions, sample_qc
+from src.evidence import attach_normal
 from src.observations import observations
 from src.review import review_candidates
 from src.screening import classify
+from src.stability import stability_metrics
 from src.workbook import summary_notes, write_workbook
 
 
@@ -33,6 +35,7 @@ def report(panel, files, samples, tables, out):
     sites = panel.sites
     df, var, tests = observations(sites, files, samples)
     alleles = annotate(var, df, sites, tables)
+    attach_normal(var, df)
     classify(var, tests)
     meta = sites.rename(columns={"chromosome": "chrom"}).set_index(["chrom", "start"])[
         ["panel_set", "near_edge_5bp", "hg19_matches9", "ambiguous9"]
@@ -50,6 +53,10 @@ def report(panel, files, samples, tables, out):
     )
     alleles = link_alleles(alleles, var, by_locus)
     regions = rank_regions(df, original, qc, by_locus, meta)
+    regions = regions.join(
+        stability_metrics(original, var), on=["chrom", "start"], validate="1:1"
+    )
+    regions = categorize_regions(regions)
     amps = amplicons(regions)
     review = review_candidates(var, files)
 
@@ -62,6 +69,9 @@ def report(panel, files, samples, tables, out):
     print(var.classification.value_counts(), qc.head(3), flush=True)
     for name, frame in [("regions", regions), ("variants", var), ("qc", qc)]:
         frame.to_csv(out / (name + ".tsv"), sep="\t", index=False)
+    var[var.review_tier.isin(["technical", "secondary"])].to_csv(
+        out / "additional_review.tsv", sep="\t", index=False
+    )
     review.to_csv(out / "review.tsv", sep="\t", index=False)
     notes = summary_notes(files, samples, sites, regions, var, alleles, review, qc)
     write_workbook(out, notes, regions, amps, review, qc, alleles, var, original)

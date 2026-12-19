@@ -1,0 +1,169 @@
+"""Assemble the jury submission in results/submission from the aggregate result tables.
+
+    python -m src.submission
+
+  hotspots.bed             one row per observed non-reference run length (ALT example format)
+  regions.tsv              448 loci: cohort statistics, rank, bootstrap CI, region category
+  classification.tsv       per allele: final-class counts and the strongest call
+  candidate_evidence.tsv   every non-noise signal with exact-flank, alignment and Q20 evidence
+  final_classes.tsv        observation counts by tissue, final class and confidence
+  presentation.pdf         eight slides built from these tables
+  README.md                what each file contains
+
+Only aggregate data: the build fails if a file contains FASTQ sample identifiers.
+Also refreshes the summary block of README.md (between SUMMARY-START / SUMMARY-END markers),
+so the numbers in the README always come from the same tables.
+"""
+
+from shutil import copyfile
+
+import pandas as pd
+
+from src.inputs import root
+
+SUMMARY = root / "results/main_summary"
+OUT = root / "results/submission"
+FILES = {
+    "hotspots.bed": SUMMARY / "hotspots.bed",
+    "regions.tsv": SUMMARY / "regions.tsv",
+    "classification.tsv": SUMMARY / "allele_classes.tsv",
+    "candidate_evidence.tsv": SUMMARY / "candidate_evidence.tsv",
+    "final_classes.tsv": SUMMARY / "final_classes.tsv",
+}
+
+
+def check_private(path):
+    data = path.read_bytes()
+    header = data.split(b"\n", 1)[0].split(b"\t")
+    if b"IonXpress_" in data or b"sample" in header:
+        raise ValueError(f"Sample-level identifiers in {path.name}")
+
+
+def readme(regions, classes):
+    cats = regions[regions.panel_set == "primary"].region_category.value_counts()
+    cls = classes.groupby("final_class").observations.sum()
+    lines = [
+        "# ALT submission · Signal or noise?",
+        "",
+        "Aggregate results; coordinates are hg19, BED-style 0-based half-open.",
+        "",
+        "| File | Contents |",
+        "|---|---|",
+        "| hotspots.bed | One row per observed non-reference run length, `REF=…;OBS=…;ANCHOR=…` as in the ALT example. Join column 4 to `allele_id`. |",
+        "| regions.tsv | Per locus: median / mean / SD / CV / MAD / IQR / P90 of the wrong-length read share, tissue and strand medians, rank, bootstrap 95% CI, `region_category`. |",
+        "| classification.tsv | Per allele: counts of `final_noise`, `final_germline`, `final_somatic`, `final_unresolved` and the strongest call with its confidence. |",
+        "| candidate_evidence.tsv | Every non-noise signal: exact-flank VAF, alignment VAF, Q20 support, background, q-value, final class, confidence and main limitation. |",
+        "| final_classes.tsv | Observation counts by tissue × final class × confidence. |",
+        "| presentation.pdf | Eight slides for the defence. |",
+        "",
+        "Region categories (primary loci): " + ", ".join(f"{k} {v}" for k, v in cats.items()) + ".",
+        "Final classes (observations): " + ", ".join(f"{k} {int(v)}" for k, v in cls.items()) + ".",
+        "",
+        "Germline and somatic are predicted classes: the cohort has no matched normals.",
+        "Rebuild with `make all DATA=data/raw` (needs the private FASTQ files).",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def pct(x, d=1):
+    return "—" if pd.isna(x) else f"{100 * x:.{d}f}%"
+
+
+def summary_block():
+    regions = pd.read_table(SUMMARY / "regions.tsv")
+    classes = pd.read_table(SUMMARY / "final_classes.tsv")
+    ev = pd.read_table(SUMMARY / "candidate_evidence.tsv")
+    nulls = pd.read_table(SUMMARY / "null_calibration.tsv").groupby("method")[["blocks", "blocks_with_hits"]].sum()
+    fn = pd.read_table(SUMMARY / "fn_metrics.tsv").set_index("signal")
+    ml = root / "results/ml"
+    cv = pd.read_table(ml / "cv_metrics.tsv").set_index("model").loc["compact"]
+    cal = pd.read_table(ml / "calibration_metrics.tsv").set_index("method")
+    chosen = cal.index[cal.chosen.astype(str).str.lower().eq("true")][0]
+    prim = regions[regions.panel_set == "primary"]
+    ranked = prim[prim.primary_rank.notna()].sort_values("primary_rank")
+    cats = prim.region_category.value_counts()
+    by_len = ranked.groupby("length").median_nonref.median()
+    cls = classes.groupby("final_class").observations.sum()
+    calls = ev[ev.final_class.isin(["germline", "somatic"])]
+    call_text = "; ".join(
+        f"{r.gene} {r.change} in {r.tissue} {r.sample_label} → **{r.final_class}** ({r.confidence}; VAF {pct(r.exact_vaf)})"
+        for r in calls.itertuples()
+    )
+    lines = [
+        "## Summary",
+        "",
+        f"- **Panel:** {len(prim)} homopolymers ≥ 4 bp in 210 amplicons; {len(ranked)} measurable in ≥ 10 of 67 samples.",
+        f"- **Noise grows with run length:** median wrong-length reads {pct(by_len.get(4))} at 4 bp, "
+        f"{pct(by_len.get(6))} at 6 bp, {pct(by_len.get(8))} at 8 bp, {pct(by_len.get(14))} at 14 bp.",
+        f"- **Region reliability:** " + ", ".join(f"{k.replace('_', ' ')} {v}" for k, v in cats.items()) + ".",
+        f"- **Classification of {int(cls.sum()):,} observed length changes:** "
+        + ", ".join(f"{k} {int(v):,}" for k, v in cls.items())
+        + ". Unresolved includes every low-coverage observation: low coverage is never called noise.",
+        f"- **Calls:** {call_text}. Origin is predicted: the cohort has no matched normals.",
+        f"- **Calibrated statistics:** null blocks with false BH hits "
+        f"{int(nulls.loc['Fitted', 'blocks_with_hits'])}/{int(nulls.loc['Fitted', 'blocks'])} with the plug-in "
+        f"background → {int(nulls.loc['Calibrated', 'blocks_with_hits'])}/{int(nulls.loc['Calibrated', 'blocks'])} "
+        f"with the calibrated one (known parameters: {int(nulls.loc['Known', 'blocks_with_hits'])}/{int(nulls.loc['Known', 'blocks'])}).",
+        f"- **Detection limit (synthetic):** {pct(fn.loc[0.05, 'review_retention'], 0)} of 5% and "
+        f"{pct(fn.loc[0.10, 'review_retention'], 0)} of 10% VAF signals retained; false calls "
+        f"{pct(fn.false_positive_rate_call.iloc[0], 2)}.",
+        f"- **ML (bonus):** strand ρ {cv.spearman_strand:.2f} (4-mers {cv.spearman_strand_4mer:.2f}), "
+        f"AUROC {cv.auroc_unstable_4_5:.2f} for ≥ 5% noise in 4–5-mers; {chosen.replace('_', ' ')} calibration "
+        f"cuts ECE {cal.loc['none', 'ece']:.4f} → {cal.loc[chosen, 'ece']:.4f}.",
+        "",
+        "### Official results",
+        "",
+        "| File | Contents |",
+        "|---|---|",
+        "| [results/submission/hotspots.bed](results/submission/hotspots.bed) | Observed non-reference run lengths in the ALT example format |",
+        "| [results/submission/regions.tsv](results/submission/regions.tsv) | Cohort statistics, rank, bootstrap CI and reliability category per locus |",
+        "| [results/submission/classification.tsv](results/submission/classification.tsv) | Final-class counts and strongest call per allele |",
+        "| [results/submission/candidate_evidence.tsv](results/submission/candidate_evidence.tsv) | Evidence for every non-noise signal |",
+        "| [results/submission/presentation.pdf](results/submission/presentation.pdf) | Eight slides for the defence |",
+        "| [notebooks/](notebooks/) | 01 warm-up · 02 main analysis · 03 machine learning (executed) |",
+        "",
+        "### Top-10 unstable homopolymers",
+        "",
+        "| # | Gene | Run | Locus (hg19, 1-based) | Median | 95% CI | Mean ± SD | CV | Category |",
+        "|---:|---|---|---|---:|---|---|---:|---|",
+    ]
+    for r in ranked.head(10).itertuples():
+        lines.append(
+            f"| {int(r.primary_rank)} | {r.gene} | {r.base}{int(r.length)} | {r.chrom}:{r.start + 1} | "
+            f"{pct(r.median_nonref)} | {pct(r.median_lo)}–{pct(r.median_hi)} | "
+            f"{pct(r.mean_nonref)} ± {pct(r.sd_nonref)} | {r.cv_nonref:.2f} | {r.region_category.replace('_', ' ')} |"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def update_readme():
+    path = root / "README.md"
+    text = path.read_text()
+    start, end = "<!-- SUMMARY-START -->", "<!-- SUMMARY-END -->"
+    if start not in text or end not in text:
+        raise ValueError("README.md has no summary markers")
+    head, rest = text.split(start, 1)
+    _, tail = rest.split(end, 1)
+    path.write_text(head + start + "\n" + summary_block() + end + tail)
+
+
+def main():
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name, src in FILES.items():
+        copyfile(src, OUT / name)
+    from src.presentation import build
+
+    build()
+    regions = pd.read_table(OUT / "regions.tsv")
+    classes = pd.read_table(OUT / "final_classes.tsv")
+    (OUT / "README.md").write_text(readme(regions, classes))
+    for path in OUT.iterdir():
+        if path.suffix in (".tsv", ".bed", ".md"):
+            check_private(path)
+    update_readme()
+    print("->", ", ".join(sorted(p.name for p in OUT.iterdir())))
+
+
+if __name__ == "__main__":
+    main()
