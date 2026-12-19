@@ -232,3 +232,27 @@ def test_disabled_layer_writes_nothing(tmp_path):
     cfg, *_ = _write_project(tmp_path, enabled=False)
     assert main(["--config", str(cfg)]) == 0
     assert not (tmp_path / "out").exists()
+
+
+def test_vep_coverage_counts_only_matched_changes(tmp_path, monkeypatch):
+    from src.bio_annotation import Ensembl, load_cfg, run
+
+    path, *_ = _write_project(tmp_path)
+    cfg = load_cfg(path)
+    cfg["vep_compare"] = True
+
+    def mock_vep(self, variants):
+        return {v: [{"transcript_id": "T1", "terms": ["frameshift_variant"]}] for v in variants}
+
+    monkeypatch.setattr(Ensembl, "vep", mock_vep)
+    summary = run(cfg, offline=True)["summary"].set_index("metric").value
+    assert summary["requested locus x length changes"] == 6
+    assert summary["locus x length changes with a transcript comparison"] == 2
+    assert summary["locus x length changes without a transcript comparison"] == 4
+
+
+def test_bio_reporting_off_switch(monkeypatch):
+    from src.bio_reporting import bio_summary
+
+    monkeypatch.setenv("BIO", "0")
+    assert bio_summary() is None

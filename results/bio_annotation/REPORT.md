@@ -1,5 +1,21 @@
 # Biological Consequence Annotation Layer
 
+## Що означають результати
+
+Гомополімером називають кілька однакових нуклеотидів поспіль. Наприклад, A×6 означає шість літер A підряд. Якщо прилад прочитав сім, у таблиці це зміна `+1`. Причиною може бути як реальна відмінність у ДНК, так і помилка приладу.
+
+**Чому важливе місце зміни?** У 273 із 448 ділянок повтор потрапляє в послідовність, що кодує білок. Там додавання або втрата одного нуклеотиду зсуває рамку зчитування. Наступні трійки нуклеотидів змінюються, і синтез білка може завершитися завчасно. Число 273 описує ділянки панелі. Воно не показує кількість мутацій у зразках.
+
+| Приклад із панелі | Як читати прогноз |
+|---|---|
+| PTEN, A×6, +1 | За наявності додаткової A модель прогнозує раннє завершення синтезу білка. |
+| PIK3CA, T×6 або C×5, −1 | В обох ділянках втрата одного нуклеотиду змінила б рамку зчитування. |
+| MET, T×4, +1 | Повтор лежить в інтроні біля межі сплайсингу. За цими даними не можна встановити, чи зміниться обробка РНК. |
+
+**Як перевіряли прогноз?** Ensembl VEP також оцінює наслідки варіантів. Із 1 996 запитаних комбінацій ділянки та зміни довжини для 1 247 знайшовся спільний транскрипт у двох наборах результатів. Решта 749 не увійшли до порівняння. Один ген може мати кілька версій РНК, тому отримали 6 881 порівняння за транскриптами. У 544 випадках модель не визначила наслідок. У решті 6 337 основна категорія збіглася з VEP. Обидва підходи використовують анотації Ensembl. Такий збіг не підтверджує наявності мутації.
+
+**Як знайти свій приклад?** Відкрийте [таблицю ділянок](loci.tsv), знайдіть ген у `chp2_gene` і скопіюйте `locus_id`. У [таблиці наслідків](consequences.tsv) відфільтруйте цей ідентифікатор і потрібну зміну `length_delta`. Значення `0` відповідає еталонній довжині. Перевірте `transcript_id` та `annotation_status` перед читанням `consequence_type`. Частка `read_share` охоплює прочитання всієї групи зразків і може відрізнятися від частки в окремому зразку.
+
 An optional, downstream-only layer that answers one question for every homopolymer in
 the panel: *if this run were really one or more bases longer or shorter, what would that
 do to the gene's transcripts and protein?* It doesn't change, filter or re-rank anything
@@ -7,7 +23,9 @@ the main analysis produces.
 
 Code: `src/bio_consequence.py` (logic) and `src/bio_annotation.py` (data and outputs).
 Config: `config/bio_annotation.yaml`. Tests: `tests/test_bio_annotation.py`.
-Figure: `results/figures/bio/01_biological_context.png`.
+[Summary](summary.tsv) · [Loci](loci.tsv) · [Transcript consequences](consequences.tsv) · [VEP comparisons](vep_comparison.tsv)
+
+![Biological context of panel homopolymers](../figures/bio/01_biological_context.png)
 
 ## 1. Audit of the data and the existing pipeline
 
@@ -134,7 +152,10 @@ doesn't make a call more or less credible.
 ## 6. Regression testing and comparison with VEP
 
 * **Ensembl VEP** (REST, same assembly) was run on a representative set: every locus at ±1,
-  plus coding loci at ±2 and ±3, giving 6,881 variant × transcript comparisons.
+  plus coding loci at ±2 and ±3. Of 1,996 requested locus × length changes, 1,247 (62.5 %)
+  had at least one matching transcript in the observed-length table. The other 749 are
+  excluded from agreement calculations. The 1,247 matched changes yielded 6,881
+  variant × transcript comparisons.
   * Where this layer gives a consequence (6,337), the headline consequence agrees with
     VEP **in 100 % of comparisons** (frameshift 2,894, intron 2,134, non-coding exon 883,
     3′ UTR 282, in-frame 128, 5′ UTR 16).
@@ -143,7 +164,7 @@ doesn't make a call more or less credible.
     frameshifts. For a run like AKT1 C4, which is 3 bases in the exon and 1 in the intron,
     whether the splice site or the protein is hit depends on which base is lost. The brief
     asks not to simplify such cases.
-* **Tests:** 23 new hand-checkable tests on a synthetic genome:
+* **Tests:** Hand-checkable tests on a synthetic genome:
   * CDS; + and − strand giving identical results;
   * ±1, ±2, ±3;
   * a run starting mid-codon; a start codon split by an intron;

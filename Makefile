@@ -16,6 +16,7 @@
 
 PY   ?= .venv/bin/python
 BIO  ?= 1
+export BIO
 DATA ?= data
 export ALT_DATA_DIR  := $(DATA)
 export ALT_FASTQ_DIR ?= $(DATA)
@@ -39,7 +40,10 @@ NOTEBOOKS := notebooks/01_warmup.ipynb notebooks/02_main_task.ipynb notebooks/03
 .PHONY: all warmup main alignment validation ml figures notebooks submission test \
         index align coverage metrics cohort popfreq classify review-package clean-main bio
 
-all: warmup main alignment validation ml figures notebooks submission bio test
+all: warmup main alignment validation ml figures test
+	@if $(MAKE) bio; then $(MAKE) notebooks submission; else \
+		echo "Bio annotation failed. Building without it." >&2; \
+		$(MAKE) notebooks submission BIO=0; fi
 
 # --- warm-up ----------------------------------------------------------------------------------------
 warmup: $(WARMUP)
@@ -132,7 +136,7 @@ submission:
 # Never changes the outputs above. A failure here is reported but does not stop `make all`.
 bio:
 ifeq ($(BIO),1)
-	-$(PY) -m src.bio_annotation
+	$(PY) -m src.bio_annotation
 else
 	@echo "bio annotation skipped (BIO=0)"
 endif

@@ -340,8 +340,8 @@ def run(cfg: dict, offline: bool = False) -> dict:
 
     # 6. comparison with Ensembl VEP on a representative set (every locus, +-1; CDS loci also +-2, +-3)
     vep_rows = []
+    todo = {}
     if cfg.get("vep_compare"):
-        todo = {}
         for r, key, ts, contexts, ref_ok in loc_rows:
             if not ts:
                 continue
@@ -370,10 +370,10 @@ def run(cfg: dict, offline: bool = False) -> dict:
 
     elapsed = time.time() - t0
     reads_total = alleles.drop_duplicates(["chrom", "start"]).total_depth.sum()
-    summary = summarise(loci_df, table, shares, val, vep_df, info, elapsed, reads_total)
+    summary = summarise(loci_df, table, shares, val, vep_df, info, elapsed, reads_total, len(todo))
     summary.to_csv(out / "summary.tsv", sep="\t", index=False)
     try:
-        figure(loci_df, table, ROOT / "results/figures/bio/01_biological_context.png")
+        figure(loci_df, table, out.parent / "figures/bio/01_biological_context.png")
     except Exception as e:          # a missing plotting library must not break the layer
         print(f"figure skipped: {e}", file=sys.stderr)
     return {"summary": summary, "elapsed": elapsed}
@@ -422,9 +422,10 @@ def figure(loci, table, path: Path) -> None:
     plt.close(fig)
 
 
-def summarise(loci, table, shares, val, vep, info, elapsed, reads_total=0) -> pd.DataFrame:
+def summarise(loci, table, shares, val, vep, info, elapsed, reads_total=0, requested=0) -> pd.DataFrame:
     can = table[table.is_canonical.eq(True) | table.transcript_id.eq("")]
     can_alt = can[can.length_delta != 0]
+    compared = len(vep.drop_duplicates(["locus_id", "length_delta"])) if len(vep) else 0
     det = vep[vep.ours_determined] if len(vep) else vep
     s = [
         ("annotation", "source", "Ensembl GRCh37 REST, gene set " + info["genebuild_last_geneset_update"]),
@@ -475,6 +476,9 @@ def summarise(loci, table, shares, val, vep, info, elapsed, reads_total=0) -> pd
          int(cs[cs.plausible_lengths_differ_in_consequence].locus_id.nunique())),
         ("uncertainty", "loci whose observed altered lengths (any read) differ in consequence (canonical)",
          int(cs[cs.observed_lengths_differ_in_consequence].locus_id.nunique())),
+        ("vep", "requested locus x length changes", requested),
+        ("vep", "locus x length changes with a transcript comparison", compared),
+        ("vep", "locus x length changes without a transcript comparison", requested - compared),
         ("vep", "variant x transcript comparisons", len(vep)),
         ("vep", "comparisons where we give a consequence", len(det)),
         ("vep", "agreement on headline consequence", round(float(det.agree.mean()), 4) if len(det) else ""),

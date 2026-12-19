@@ -7,6 +7,10 @@
   classification.tsv       per allele: final-class counts and the strongest call
   candidate_evidence.tsv   every non-noise signal with exact-flank, alignment and Q20 evidence
   final_classes.tsv        observation counts by tissue, final class and confidence
+<<<<<<< HEAD
+=======
+  presentation.pdf         slides built from these tables
+>>>>>>> a8fd71bd591f1649d33d6b1fdb5052a93bb30d5d
   README.md                what each file contains
 
 Only aggregate data: the build fails if a file contains FASTQ sample identifiers.
@@ -19,6 +23,7 @@ from shutil import copyfile
 import pandas as pd
 
 from src.inputs import root
+from src.bio_reporting import bio_summary
 
 SUMMARY = root / "results/main_summary"
 OUT = root / "results/submission"
@@ -41,10 +46,47 @@ def check_private(path):
 def readme(regions, classes):
     cats = regions[regions.panel_set == "primary"].region_category.value_counts()
     cls = classes.groupby("final_class").observations.sum()
+    evidence = pd.read_table(SUMMARY / "candidate_evidence.tsv")
+    tumor = evidence[evidence.final_class == "somatic"]
+    linked = tumor.evidence_flags.str.contains("linked_signal_same_amplicon", na=False).sum()
+    origin_note = ("Усі соматичні сигнали походять з одного зразка. "
+                   if tumor.sample_label.nunique() == 1 else "")
+    if linked:
+        origin_note += f"Сигналів зі спільного амплікону в одному зразку — {linked}. "
+    ranked = regions.dropna(subset=["primary_rank"]).sort_values("primary_rank")
+    top = ", ".join(f"{r.gene} {r.base}×{r.length} ({pct(r.median_nonref)})"
+                    for r in ranked.head(3).itertuples())
+    cv = pd.read_table(root / "results/ml/cv_metrics.tsv").set_index("model").loc["compact"]
     lines = [
         "# ALT submission · Signal or noise?",
         "",
-        "Aggregate results; coordinates are hg19, BED-style 0-based half-open.",
+        "## Що показав аналіз панелі ALT",
+        "",
+        f"У [каталозі](../warmup/homopolymers.tsv) є {int(cats.sum())} основних повторів. "
+        f"Для {len(ranked)} вистачило даних щонайменше з 10 зразків. "
+        f"У [таблиці ділянок](regions.tsv) також є {len(regions) - int(cats.sum())} повторів на межах ампліконів.",
+        "",
+        f"Найбільшу частку прочитань із довжиною, відмінною від еталонної, мають {top}. "
+        "У дужках наведено медіану за зразками. Високе значення вказує на нестабільність вимірювання. "
+        "Саме по собі воно не доводить наявності мутації.",
+        "",
+        f"Із {int(cls.sum())} спостережень модель віднесла {int(cls.noise)} до шуму. "
+        f"Ще {int(cls.unresolved)} залишилися без остаточного висновку. "
+        f"Кількість імовірних спадкових варіантів становить {int(cls.germline)}, "
+        f"соматичних — {int(cls.somatic)}. "
+        f"{origin_note}"
+        "Без парних контрольних зразків походження варіантів залишається припущенням. "
+        "[Докази та обмеження для кожного кандидата](candidate_evidence.tsv).",
+        "",
+        f"[Модель для проєктування панелей](../../notebooks/03_ml.ipynb) розрізняє повтори довжиною "
+        f"4–5 нуклеотидів за порогом шуму 5 % з AUROC {cv.auroc_unstable_4_5:.2f}. "
+        "Це оцінка здатності моделі ранжувати ділянки за ризиком помилки.",
+        "",
+        "## Файли для перевірки",
+        "",
+        "Координати в BED і таблиці ділянок наведено для hg19. Відлік починається з нуля, права межа не входить до інтервалу. "
+        "Таблиця доказів містить скорочені позначення зразків.",
+
         "",
         "| File | Contents |",
         "|---|---|",
@@ -61,6 +103,9 @@ def readme(regions, classes):
         "Rebuild with `make all DATA=data/raw` (needs the private FASTQ files).",
         "",
     ]
+    if bio := bio_summary():
+        lines.extend(["## Як читати біологічну анотацію", "", *[f"- {line}" for line in bio], "",
+                      "Прогноз не змінює клас сигналу. Дивіться слайд 8 та [звіт](../bio_annotation/REPORT.md).", ""])
     return "\n".join(lines)
 
 

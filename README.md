@@ -8,6 +8,7 @@ run length in the reads differs from hg19, rank the least stable regions, and cl
 change as **noise**, **germline**, **somatic** or **unresolved**. A bonus model predicts noisy runs from sequence alone.
 
 <!-- SUMMARY-START -->
+
 ## Summary
 
 - **Panel:** 430 homopolymers ≥ 4 bp in 210 amplicons; 421 measurable in ≥ 10 of 67 samples.
@@ -21,28 +22,29 @@ change as **noise**, **germline**, **somatic** or **unresolved**. A bonus model 
 
 ### Official results
 
-| File | Contents |
-|---|---|
-| [results/submission/hotspots.bed](results/submission/hotspots.bed) | Observed non-reference run lengths in the ALT example format |
-| [results/submission/regions.tsv](results/submission/regions.tsv) | Cohort statistics, rank, bootstrap CI and reliability category per locus |
-| [results/submission/classification.tsv](results/submission/classification.tsv) | Final-class counts and strongest call per allele |
-| [results/submission/candidate_evidence.tsv](results/submission/candidate_evidence.tsv) | Evidence for every non-noise signal |
-| [notebooks/](notebooks/) | 01 warm-up · 02 main analysis · 03 machine learning (executed) |
+| File                                                                                   | Contents                                                                 |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [results/submission/hotspots.bed](results/submission/hotspots.bed)                     | Observed non-reference run lengths in the ALT example format             |
+| [results/submission/regions.tsv](results/submission/regions.tsv)                       | Cohort statistics, rank, bootstrap CI and reliability category per locus |
+| [results/submission/classification.tsv](results/submission/classification.tsv)         | Final-class counts and strongest call per allele                         |
+| [results/submission/candidate_evidence.tsv](results/submission/candidate_evidence.tsv) | Evidence for every non-noise signal                                      |
+| [notebooks/](notebooks/)                                                               | 01 warm-up · 02 main analysis · 03 machine learning (executed)           |
 
 ### Top-10 unstable homopolymers
 
-| # | Gene | Run | Locus (hg19, 1-based) | Median | 95% CI | Mean ± SD | CV | Category |
-|---:|---|---|---|---:|---|---|---:|---|
-| 1 | ERBB4 | A14 | chr2:212578380 | 96.0% | 94.7%–96.9% | 94.7% ± 4.1% | 0.04 | consistently unstable |
-| 2 | NPM1 | T13 | chr5:170837514 | 85.4% | 82.9%–88.1% | 84.5% ± 5.8% | 0.07 | consistently unstable |
-| 3 | ATM | T8 | chr11:108204734 | 45.6% | 44.1%–48.0% | 46.3% ± 7.0% | 0.15 | consistently unstable |
-| 4 | ATM | T8 | chr11:108204718 | 39.5% | 37.5%–40.4% | 39.3% ± 5.0% | 0.13 | consistently unstable |
-| 5 | PDGFRA | G4 | chr4:55144124 | 37.9% | 36.4%–40.6% | 35.3% ± 8.3% | 0.24 | consistently unstable |
-| 6 | ATM | T8 | chr11:108225629 | 33.4% | 31.7%–35.3% | 34.7% ± 6.3% | 0.18 | consistently unstable |
-| 7 | SMAD4 | T7 | chr18:48575747 | 27.2% | 26.1%–28.7% | 27.7% ± 3.9% | 0.14 | consistently unstable |
-| 8 | PTEN | T8 | chr10:89711856 | 26.2% | 25.3%–26.5% | 26.8% ± 4.1% | 0.15 | consistently unstable |
-| 9 | PTEN | T8 | chr10:89711834 | 25.3% | 24.2%–25.8% | 28.4% ± 8.6% | 0.30 | consistently unstable |
-| 10 | SMARCB1 | A7 | chr22:24134057 | 24.4% | 21.7%–26.8% | 25.3% ± 7.6% | 0.30 | consistently unstable |
+|   # | Gene    | Run | Locus (hg19, 1-based) | Median | 95% CI      | Mean ± SD    |   CV | Category              |
+| --: | ------- | --- | --------------------- | -----: | ----------- | ------------ | ---: | --------------------- |
+|   1 | ERBB4   | A14 | chr2:212578380        |  96.0% | 94.7%–96.9% | 94.7% ± 4.1% | 0.04 | consistently unstable |
+|   2 | NPM1    | T13 | chr5:170837514        |  85.4% | 82.9%–88.1% | 84.5% ± 5.8% | 0.07 | consistently unstable |
+|   3 | ATM     | T8  | chr11:108204734       |  45.6% | 44.1%–48.0% | 46.3% ± 7.0% | 0.15 | consistently unstable |
+|   4 | ATM     | T8  | chr11:108204718       |  39.5% | 37.5%–40.4% | 39.3% ± 5.0% | 0.13 | consistently unstable |
+|   5 | PDGFRA  | G4  | chr4:55144124         |  37.9% | 36.4%–40.6% | 35.3% ± 8.3% | 0.24 | consistently unstable |
+|   6 | ATM     | T8  | chr11:108225629       |  33.4% | 31.7%–35.3% | 34.7% ± 6.3% | 0.18 | consistently unstable |
+|   7 | SMAD4   | T7  | chr18:48575747        |  27.2% | 26.1%–28.7% | 27.7% ± 3.9% | 0.14 | consistently unstable |
+|   8 | PTEN    | T8  | chr10:89711856        |  26.2% | 25.3%–26.5% | 26.8% ± 4.1% | 0.15 | consistently unstable |
+|   9 | PTEN    | T8  | chr10:89711834        |  25.3% | 24.2%–25.8% | 28.4% ± 8.6% | 0.30 | consistently unstable |
+|  10 | SMARCB1 | A7  | chr22:24134057        |  24.4% | 21.7%–26.8% | 25.3% ± 7.6% | 0.30 | consistently unstable |
+
 <!-- SUMMARY-END -->
 
 ## Quick start
@@ -380,14 +382,15 @@ what each length change would do _if it were real_. It annotates every locus × 
 (GENCODE 19 gene set) × observed length.
 
 - **Method:** it rebuilds each transcript from hg19 (263/263 complete CDSs identical to Ensembl) and
-  re-translates it. The result agrees with Ensembl VEP in 100 % of 6,337 comparisons where it gives a
-  consequence.
+  re-translates it. Of 1,996 requested locus × length changes, 1,247 had a matching
+  transcript comparison. Headline categories agreed with VEP in all 6,337 determined
+  comparisons out of 6,881 transcript comparisons.
 - **Coverage:** 273 of the 448 runs (61 %) sit in a canonical coding sequence, and every one of them
   would become a frameshift with ±1 base.
 - **Examples:** the germline PTEN A6 +1 is p.Asn323LysfsTer2, and both PIK3CA somatic calls truncate
   the protein about 1,000 amino acids early.
-- **Does not change the analysis:** it reads `results/main_summary/` and writes only to
-  `results/bio_annotation/`. The calls, classes and ranks are identical with it on or off.
+- **Does not change the analysis:** it reads `results/main_summary/` and writes tables to
+  `results/bio_annotation/` and a [figure](results/figures/bio/01_biological_context.png). The calls, classes and ranks are identical with it on or off.
 
 Details, limitations and the coverage table: [`results/bio_annotation/REPORT.md`](results/bio_annotation/REPORT.md).
 
