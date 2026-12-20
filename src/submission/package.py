@@ -75,12 +75,7 @@ results/final/figures/F05_ml_budget_curves.svg
 results/final/figures/F06_blood_vs_tumor.png
 results/final/figures/F06_blood_vs_tumor.svg
 README.md
-INTERPRETATION.md
-RESULTS.md
 KEY_NUMBERS.tsv
-CLAIMS_AND_EVIDENCE.md
-LIMITATIONS.md
-JURY_QA.md
 notebooks/04_final_results.ipynb
 src/final/common.py
 src/final/mats.py
@@ -91,7 +86,6 @@ src/final/s4_strand_q20_indel.py
 src/final/s5_classify_vs_baselines.py
 src/final/s6_ml_benchmark.py
 src/final/s7_discoveries_and_audit.py
-ML_V2_REPORT.md
 notebooks/05_ml_v2_experiments.ipynb
 src/ml_v2/protocol.py
 src/ml_v2/features_v2.py

@@ -35,5 +35,5 @@ The reference was local commit b9c23da, based on team version 3cf00c7. The origi
 
 - All 67 BAMs were rebuilt. Of 24,936,275 reads, 24,570,189 aligned.
 - Core count, classification and alignment TSVs matched. Only docProps/core.xml metadata differed in the two Excel workbooks.
-- Baseline short_oof.tsv predictions differed by at most 1.2 × 10⁻¹⁶. Of 71 ML v2 configurations, 68 matched byte for byte. Differences in E54 and E55 were below 6 × 10⁻¹⁷. See the [E78 correction](ML_V2_REPORT.md).
+- Baseline short_oof.tsv predictions differed by at most 1.2 × 10⁻¹⁶. Of 71 ML v2 configurations, 68 matched byte for byte. Differences in E54 and E55 were below 6 × 10⁻¹⁷. See the [E78 metrics](notebooks/05_ml_v2_experiments.ipynb).
 - Both null_calibration and fn_metrics simulations reproduced. This run did not include clinical validation.

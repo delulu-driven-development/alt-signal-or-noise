@@ -2,7 +2,7 @@
 
 [Offline jury report](results/ALT.html) · [20 charts in PNG and SVG](results/exhibits/)
 
-Start with the [findings and ten takeaways](RESULTS.md), [methods](METHODOLOGY.md) and [reproduction guide](REPRODUCIBILITY.md). See the [scoring criteria](SCORING_CHECKLIST.md) and [model comparison](ML_V2_REPORT.md).
+Start with the [final results](notebooks/04_final_results.ipynb), [methods](METHODOLOGY.md) and [reproduction guide](REPRODUCIBILITY.md). See the [scoring criteria](SCORING_CHECKLIST.md) and [model comparison](notebooks/05_ml_v2_experiments.ipynb).
 
 # ALT — Signal or Noise? Homopolymer Artifacts in a Cancer Sequencing Panel
 
@@ -13,7 +13,7 @@ homopolymer of a 210-amplicon panel and every one of 67 samples (38 tumor, 29 bl
 run length in the reads differs from hg19, rank the least stable regions, and classify every observed length
 change as **noise**, **germline**, **somatic** or **unresolved**. A bonus model predicts noisy runs from sequence alone.
 
-[One-page interpretation and sensitivity checks](INTERPRETATION.md)
+[Methods and sensitivity checks](METHODOLOGY.md)
 
 <!-- SUMMARY-START -->
 ## Summary
