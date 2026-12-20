@@ -1,3 +1,9 @@
+## ALT · Reviewing the results
+
+[Offline jury report](results/ALT.html) · [20 charts in PNG and SVG](results/exhibits/)
+
+Start with the [final results](notebooks/04_final_results.ipynb), [methods](METHODOLOGY.md) and [reproduction guide](REPRODUCIBILITY.md). See the [scoring criteria](SCORING_CHECKLIST.md) and [model comparison](notebooks/05_ml_v2_experiments.ipynb).
+
 # ALT — Signal or Noise? Homopolymer Artifacts in a Cancer Sequencing Panel
 
 Winter Omics Hackathon 2026 · Kyiv School of Economics · task by ALT
@@ -7,7 +13,7 @@ homopolymer of a 210-amplicon panel and every one of 67 samples (38 tumor, 29 bl
 run length in the reads differs from hg19, rank the least stable regions, and classify every observed length
 change as **noise**, **germline**, **somatic** or **unresolved**. A bonus model predicts noisy runs from sequence alone.
 
-[One-page interpretation and sensitivity checks](INTERPRETATION.md)
+[Methods and sensitivity checks](METHODOLOGY.md)
 
 <!-- SUMMARY-START -->
 ## Summary
@@ -50,18 +56,23 @@ change as **noise**, **germline**, **somatic** or **unresolved**. A bonus model 
 ## Reading the notebooks
 
 1. [Catalogue](notebooks/01_warmup.ipynb) compares complete runs with the eight partial overlaps.
-2. [Cohort](notebooks/02_main_task.ipynb) separates directional errors, sample QC and evidence for origin. The [case table](results/main_summary/case_review.tsv) uses BED starts. Card captions identify individual examples.
+2. [Cohort](notebooks/02_main_task.ipynb) separates directional errors, sample QC and evidence for origin. The [case table](results/main_summary/case_review.tsv) uses BED starts. The ranking graph also uses zero-based BED starts.
 3. [Prediction](notebooks/03_ml.ipynb) compares ranking at fixed review budgets. [Short-run results](results/ml/short_metrics.tsv) use averaged held-out scores. The residual experiment is exploratory and leaves the deployed model unchanged.
+
+4. [ALT summary](notebooks/04_final_results.ipynb) checks the denominators, sample influence and simulated false calls.
+5. [ML experiments](notebooks/05_ml_v2_experiments.ipynb) shows all 71 experiments and compares E61 and E82.
 
 The prediction column `risk` now reports Low, Moderate, High or Very high predicted risk. Thresholds and numeric scores are unchanged. Rebuild the analysis panels with `make audit` using the saved sample tables and uncompressed reference. Run `make notebooks` to execute the notebooks.
 
 ## Quick start
 
+Use `make recount` in a fresh private checkout for a full rerun including ML v2. Use `make jury-check` for existing results. See [reproduction instructions](REPRODUCIBILITY.md).
+
 ```sh
 python3.13 -m venv .venv && .venv/bin/pip install -r requirements.txt
 git lfs pull && gzip -dk data/hg19.fasta.gz     # keep the uncompressed reference in data/
 make quick                                      # rebuild audit and submission from cached tables, run tests
-make all DATA=data                              # the complete analysis, ~1 h on 16 cores
+make recount                                    # fresh FASTQ, baseline models, ML v2 and jury package
 make test                                       # pytest (python -m pytest -q tests)
 ```
 
@@ -91,7 +102,7 @@ results/
 ├── ml/              noise model, validation and calibration
 ├── figures/         warmup/ · main/ · ml/ · validation/
 └── submission/      hotspots.bed · regions.tsv · classification.tsv · candidate_evidence.tsv
-notebooks/           01_warmup · 02_main_task · 03_ml (executed)
+notebooks/           01_warmup · 02_main_task · 03_ml · 04_final_results · 05_ml_v2_experiments
 src/                 analysis code, one package per stage; run with python -m src.<stage>.<module>
 ├── shared/          paths, config, inputs and plot style used by every stage
 ├── warmup/          homopolymer catalogue

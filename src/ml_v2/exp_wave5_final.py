@@ -30,7 +30,8 @@ base_len = df["length"].values.astype(float)
 base_cmp = df["pred_compact"].values
 
 def load_oof(eid):
-    return pd.read_table(OOF_DIR / f"{eid}.tsv")["score"].values
+    from src.ml_v2.protocol import aligned_scores
+    return aligned_scores(OOF_DIR / f"{eid}.tsv", df.hp_id_ml)
 
 def to_logit(p):
     return logit(np.clip(p, 1e-4, 1 - 1e-4))
@@ -175,6 +176,7 @@ ax.axvline(log[log.exp_id == "E02_base_compact"].all_ap.iloc[0], color="#1f77b4"
 ax.axhline(log[log.exp_id == "E02_base_compact"].short_ap.iloc[0], color="#1f77b4", ls=":", lw=0.9, alpha=0.7)
 ax.set_xlabel("All 1,392 loci · Average Precision (OOF)")
 ax.set_ylabel("Short 3–5 bp loci (1,354) · Average Precision (OOF)")
+ax.margins(x=0.12, y=0.23)
 ax.set_title(f"Experiment Trajectory Across {len(log)} Controlled Amplicon-Grouped CV Runs")
 ax.legend(bbox_to_anchor=(1.02, 1), loc="upper left", frameon=False, fontsize=7.5)
 ax.spines[["top", "right"]].set_visible(False)

@@ -3,6 +3,9 @@
 
 data_dir: data
 
+homopolymers:
+  min_length: 3  # Inclusive number of identical consecutive bases
+
 inputs:
   reference: hg19.fasta
   panel_bed: OncoPanel_Hotspot_210_Designed.bed

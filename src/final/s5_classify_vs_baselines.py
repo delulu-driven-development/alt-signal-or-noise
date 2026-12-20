@@ -3,6 +3,7 @@
 import numpy as np
 import pandas as pd
 
+from src.shared.common import link_result
 from src.final.common import OUT, RES, key, savefig, variants
 
 V = variants()
@@ -107,7 +108,7 @@ for bname, bpred in [("B1_naive_vaf", b1), ("B2_vaf_strand", b2), ("B3_vaf_stran
 
 # Key numbers
 for r in rows:
-    key(f"CL_{r['method']}_called", "classification", f"Non-noise biological calls ({r['method']})",
+    key(f"CL_{r['method']}_called", "classification", f"Candidate calls ({r['method']})",
         "germline + somatic calls", r["called_total"], r["total"], r["called_total"], src, rep,
         f"germline={r['germline']}, somatic={r['somatic']}, unresolved={r['unresolved']}")
 b1_c = CMP.loc[CMP.method == "B1_naive_vaf", "called_total"].iloc[0]
@@ -116,16 +117,16 @@ b3_c = CMP.loc[CMP.method == "B3_vaf_strand_prev", "called_total"].iloc[0]
 b4_c = CMP.loc[CMP.method == "B4_vaf_strand_bg", "called_total"].iloc[0]
 our_c = CMP.loc[CMP.method == "Pipeline_calibrated_BB", "called_total"].iloc[0]
 
-key("CL_reduction_B1", "classification", "Review-burden reduction: Pipeline vs naive VAF (B1)",
+key("CL_reduction_B1", "classification", "Positive call count reduction: Pipeline vs naive VAF (B1)",
     "1 - pipeline_calls / B1_calls", int(b1_c - our_c), int(b1_c), float(1 - our_c / b1_c), src, rep,
     f"{b1_c:,} -> {our_c} calls ({b1_c/max(our_c,1):.0f}x fewer); not accuracy—no ground truth")
-key("CL_reduction_B2", "classification", "Review-burden reduction: Pipeline vs VAF+strand (B2)",
+key("CL_reduction_B2", "classification", "Positive call count reduction: Pipeline vs VAF+strand (B2)",
     "1 - pipeline_calls / B2_calls", int(b2_c - our_c), int(b2_c), float(1 - our_c / b2_c), src, rep,
     f"{b2_c:,} -> {our_c} calls ({b2_c/max(our_c,1):.0f}x fewer)")
-key("CL_reduction_B3", "classification", "Review-burden reduction: Pipeline vs VAF+strand+prevalence (B3)",
+key("CL_reduction_B3", "classification", "Positive call count reduction: Pipeline vs VAF+strand+prevalence (B3)",
     "1 - pipeline_calls / B3_calls", int(b3_c - our_c), int(b3_c), float(1 - our_c / b3_c), src, rep,
     f"{b3_c:,} -> {our_c} calls ({b3_c/max(our_c,1):.0f}x fewer)")
-key("CL_reduction_B4", "classification", "Review-burden reduction: Pipeline vs VAF+strand+bg>=3pp (B4)",
+key("CL_reduction_B4", "classification", "Positive call count reduction: Pipeline vs VAF+strand+bg>=3pp (B4)",
     "1 - pipeline_calls / B4_calls", int(b4_c - our_c), int(b4_c), float(1 - our_c / b4_c), src, rep,
     f"{b4_c:,} -> {our_c} calls ({b4_c/max(our_c,1):.0f}x fewer)")
 
@@ -143,18 +144,19 @@ print("\nNull calibration:\n", nc.to_string(index=False))
 for _, r in nc.iterrows():
     if "model" in nc.columns and "blocks_with_bh_hit" in nc.columns:
         pass
-nc.to_csv(OUT / "null_calibration_copy.tsv", sep="\t", index=False)
+link_result(RES / "main_summary/null_calibration.tsv", OUT / "null_calibration_copy.tsv")
 
 fn = pd.read_table(RES / "main_summary/fn_metrics.tsv")
 print("\nFN metrics:\n", fn.head(12).to_string(index=False))
 
 # ---- Plot --------------------------------------------------------------------------------------
 import matplotlib.pyplot as plt
-fig, ax = plt.subplots(1, 2, figsize=(11, 4))
+fig, ax = plt.subplots(1, 2, figsize=(13, 4.5))
 names = ["B1: VAF\nonly", "B2: +strand\nbalance", "B3: +cohort\nprev<=20%", "B4: +bg\nexcess>=3pp", "Pipeline\n(cal. BB)"]
 vals = [b1_c, b2_c, b3_c, b4_c, our_c]
 cols = ["#9a9a9a", "#7a7a7a", "#5a5a5a", "#3a3a3a", "#d92030"]
 ax[0].bar(names, vals, color=cols)
+ax[0].tick_params(axis="x", labelsize=9)
 ax[0].set_yscale("log")
 ax[0].set_ylabel("non-noise calls (log scale)")
 ax[0].set_title("Candidate call volume across classification rules")

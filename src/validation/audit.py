@@ -1,5 +1,6 @@
 """Post-hoc sensitivity checks. No changes to primary ranks or origin calls."""
 import re
+from src.shared.common import min_hp_length
 from itertools import product
 
 import numpy as np
@@ -91,6 +92,7 @@ def ml_review(d):
 
 
 def clipped():
+    minimum = min_hp_length()
     rows = []
     path = reference_path()
     with Fasta(str(path), as_raw=True, sequence_always_upper=True) as ref:
@@ -100,7 +102,7 @@ def clipped():
             chrom, start, end, amp = line.split()[:4]
             start, end = int(start), int(end)
             seq = ref[chrom]
-            for hit in re.finditer(r"([ACGT])\1{2,}", seq[start:end]):
+            for hit in re.finditer(rf"([ACGT])\1{{{minimum - 1},}}", seq[start:end]):
                 a, b = start + hit.start(), start + hit.end()
                 if a != start and b != end:
                     continue

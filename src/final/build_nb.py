@@ -12,7 +12,7 @@ cells = [
         "This notebook consolidates all verified quantitative findings, baseline comparisons, ML benchmarks, "
         "robustness analyses, and presentation figures from `results/final/` without re-running raw FASTQ alignment.\n\n"
         "- **Threshold:** `length >= 3` (confirmed by organizers)\n"
-        "- **Master registry:** `KEY_NUMBERS.tsv` (190 programmatically generated metrics)"
+        "- **Master registry:** `KEY_NUMBERS.tsv` (programmatically generated metrics)"
     ),
     nbf.v4.new_code_cell(
         "from pathlib import Path\n"

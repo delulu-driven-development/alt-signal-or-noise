@@ -21,6 +21,7 @@ from sklearn.model_selection import GroupKFold
 from sklearn.preprocessing import StandardScaler
 
 from src.ml.features import STRAND_CATEGORICAL
+from src.shared.common import min_hp_length
 from src.ml.train import CONFIGS, StrandNoiseModel, amplicon_folds
 
 OUT = Path(__file__).resolve().parents[2] / "results/ml"
@@ -336,7 +337,7 @@ def bootstrap(panel, repeats=500):
 
 if __name__ == "__main__":
     features = pd.read_table(OUT / "strand_features.tsv")
-    x = context(features[features.length >= 3])
+    x = context(features[features.length >= min_hp_length()])
     truth = pd.read_table(OUT / "cv_predictions.tsv")[
         ["hp_id_ml", "length", "noise_tumor"]
     ]

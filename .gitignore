@@ -30,3 +30,5 @@ results/validation/*.log
 *.mmi
 
 .ipynb_checkpoints/
+
+/catboost_info/

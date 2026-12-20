@@ -3,7 +3,7 @@
     python -m src.submission.build
 
   hotspots.bed             one row per observed non-reference run length (ALT example format)
-  regions.tsv              1393 loci: cohort statistics, rank, bootstrap CI, region category
+  regions.tsv              panel loci: cohort statistics, rank, bootstrap CI, region category
   classification.tsv       per allele: final-class counts and the strongest call
   candidate_evidence.tsv   selected candidates with exact-flank, alignment and Q20 evidence
   final_classes.tsv        observation counts by tissue, final class and confidence
@@ -13,7 +13,7 @@ Also refreshes the summary block of README.md (between SUMMARY-START / SUMMARY-E
 so the numbers in the README always come from the same tables.
 """
 
-from shutil import copyfile
+from src.shared.common import link_result, min_hp_length
 
 import pandas as pd
 
@@ -64,7 +64,7 @@ def summary_block():
     lines = [
         "## Summary",
         "",
-        f"- **Panel:** {len(prim)} complete homopolymers ≥ 3 bp in 210 amplicons; {len(ranked)} measurable in ≥ 10 of 67 samples.",
+        f"- **Panel:** {len(prim)} complete homopolymers ≥ {min_hp_length()} bp in 210 amplicons; {len(ranked)} measurable in ≥ 10 of 67 samples.",
         f"- **Non-reference fraction by run length:** median across ranked loci {pct(by_len.get(3))} at 3 bp, "
         f"{pct(by_len.get(6))} at 6 bp, {pct(by_len.get(8))} at 8 bp, {pct(by_len.get(14))} at 14 bp.",
         f"- **Region reliability:** " + ", ".join(f"{k.replace('_', ' ')} {v}" for k, v in cats.items()) + ".",
@@ -155,7 +155,7 @@ def validate_submission(folder):
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     for name, src in FILES.items():
-        copyfile(src, OUT / name)
+        link_result(src, OUT / name)
     validate_submission(OUT)
     for path in OUT.iterdir():
         if path.suffix in (".tsv", ".bed"):

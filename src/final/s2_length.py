@@ -15,6 +15,8 @@ M = R.merge(cv[["locus", "noise_tumor", "noise_blood", "unstable_ml"]], on="locu
 M["cons"] = M.region_category.eq("consistently_unstable")
 M["cons_or_pot"] = M.region_category.isin(["consistently_unstable", "potentially_unstable"])
 M["med5"] = M.median_nonref >= UNSTABLE
+for column in ("cons", "cons_or_pot", "med5"):
+    M[column] = M[column].astype("boolean").where(M.primary_rank.notna())
 M["short"] = M.length <= 5
 M.to_csv(OUT / "locus_master.tsv", sep="\t", index=False)
 src = "results/main/regions.tsv; results/ml/cv_predictions.tsv"
@@ -53,7 +55,7 @@ def table(col, label):
     g.insert(0, "definition", label)
     return g.reset_index()
 
-T = pd.concat([table("unstable_ml", "U_ml (tumor median >=5%, n=1392)"), table("cons", "U_cons (category, n=1393)")])
+T = pd.concat([table("unstable_ml", "U_ml (tumor median >=5%, n=1392)"), table("cons", f"U_cons (category, n={M.cons.count()})")])
 T.to_csv(OUT / "length_conditional.tsv", sep="\t", index=False)
 print(T.to_string())
 

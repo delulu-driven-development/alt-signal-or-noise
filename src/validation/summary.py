@@ -17,10 +17,10 @@ def refresh(local, data):
             raise ValueError("Sample identifiers in aggregate export")
         frame.to_csv(data / f"{name}.tsv", sep="\t", index=False, na_rep="NA")
 
-    from shutil import copyfile
+    from src.shared.common import link_result
 
     for name in ["amplicons.tsv", "alleles.tsv", "hotspots.bed"]:
-        copyfile(local / name, data / name)
+        link_result(local / name, data / name)
     regions = pd.read_table(local / "regions.tsv")
     save(regions, "regions")
     qc = pd.read_table(local / "qc.tsv")
