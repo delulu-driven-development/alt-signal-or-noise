@@ -1,4 +1,4 @@
-"""Standalone production inference for ML v2 (3-family Ion Torrent physics ensemble).
+"""Standalone research inference for ML v2 (3-family Ion Torrent physics ensemble).
 
 Usage:
     python -m src.ml_v2.predict_v2 --bed data/OncoPanel_Hotspot_210_Designed.bed -o results/ml_v2/panel_predictions_v2.tsv
@@ -15,6 +15,7 @@ from scipy.special import expit
 
 from src.ml_v2.features_v2 import build_strand_features_for_amplicon
 from src.ml_v2.protocol import OUT, ROOT
+from src.alignment.coverage import read_panel
 
 
 def find_runs(seq: str, min_len: int = 3):
@@ -66,7 +67,9 @@ def predict_strand_df(strand_df: pd.DataFrame, bundle: dict) -> pd.DataFrame:
 
 def predict_bed(bed_path, ref_path, model_path=OUT / "final_model_v2.joblib", min_length=3):
     bundle = joblib.load(model_path)
-    bed = pd.read_table(bed_path, skiprows=1, header=None, usecols=[0, 1, 2, 3], names=["chrom", "start", "end", "amplicon_id"])
+    bed = read_panel(bed_path)
+    if bed.empty or (bed.start < 0).any() or (bed.end <= bed.start).any():
+        raise ValueError("Expected nonempty BED with valid half-open coordinates")
     PAD = 30
     rows = []
     with Fasta(str(ref_path), as_raw=True, sequence_always_upper=True) as fa:
@@ -81,6 +84,8 @@ def predict_bed(bed_path, ref_path, model_path=OUT / "final_model_v2.joblib", mi
                     targets.append((s, e, hid, b))
             if targets:
                 rows.extend(build_strand_features_for_amplicon(seq, as_, ae_, targets))
+    if not rows:
+        raise ValueError("No complete runs at the requested length")
     sf = pd.DataFrame(rows).drop_duplicates(["hp_id_ml", "strand"]).reset_index(drop=True)
     return predict_strand_df(sf, bundle)
 

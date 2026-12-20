@@ -1,6 +1,7 @@
 """S6. Unified ML benchmark on identical conditions: ROC-AUC, AP, Precision@K, Recall@K, Lift@K, CIs, fold spread, budget curves."""
 
 import numpy as np
+from src.shared.resampling import sign_tail
 import pandas as pd
 from sklearn.metrics import average_precision_score, roc_auc_score
 from sklearn.model_selection import GroupKFold
@@ -164,10 +165,10 @@ def eval_scope(sub, scope_name):
             d_h50.append(tie_aware_at_k(yb, s_cmp[idx], 50) - tie_aware_at_k(yb, s_len[idx], 50))
             d_h100.append(tie_aware_at_k(yb, s_cmp[idx], 100) - tie_aware_at_k(yb, s_len[idx], 100))
     d_auc, d_ap, d_h50, d_h100 = map(np.array, (d_auc, d_ap, d_h50, d_h100))
-    p_auc = 2 * min((d_auc <= 0).mean(), (d_auc >= 0).mean())
-    p_ap = 2 * min((d_ap <= 0).mean(), (d_ap >= 0).mean())
-    p_h50 = 2 * min((d_h50 <= 0).mean(), (d_h50 >= 0).mean())
-    p_h100 = 2 * min((d_h100 <= 0).mean(), (d_h100 >= 0).mean())
+    p_auc = sign_tail(d_auc)
+    p_ap = sign_tail(d_ap)
+    p_h50 = sign_tail(d_h50)
+    p_h100 = sign_tail(d_h100)
     diff_info = dict(
         scope=scope_name,
         delta_auc=float(roc_auc_score(y, s_cmp) - roc_auc_score(y, s_len)),
@@ -213,7 +214,7 @@ for sc, tag in [("all_1392", "all"), ("short_3_5bp_1354", "short")]:
 for _, d in DIFF.iterrows():
     tag = "all" if d.scope.startswith("all") else "short"
     key(f"ML_{tag}_diff_ap", "ml", f"Delta AP: ML_compact - H1_length ({d.scope})", "paired amplicon-cluster bootstrap", "", "", float(d.delta_ap), src, rep,
-        f"95% CI {d.delta_ap_ci}, two-sided p={d.p_ap:.4f}; delta AUC={d.delta_auc:+.3f} (p={d.p_auc:.4f})")
+        f"95% CI {d.delta_ap_ci}, conditional bootstrap sign tail={d.p_ap:.4f}; delta AUC={d.delta_auc:+.3f} (sign tail={d.p_auc:.4f})")
 
 # ---- Plot: Recall@Budget curves (all & short) ------------------------------------------------
 import matplotlib.pyplot as plt

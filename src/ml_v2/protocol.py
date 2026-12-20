@@ -10,6 +10,7 @@ Rules:
 
 from datetime import datetime
 from functools import cache
+from src.shared.resampling import sign_tail
 from pathlib import Path
 import time
 
@@ -127,21 +128,22 @@ def tie_aware_hits_at_k(y, score, k):
     s = np.asarray(score, float)
     if k >= len(y):
         return float(y.sum())
-    uniq = np.sort(np.unique(s))[::-1]
-    hits, rem = 0.0, float(k)
-    for u in uniq:
-        idx = s == u
-        n_u = float(idx.sum())
-        h_u = float(y[idx].sum())
-        if n_u <= rem:
-            hits += h_u
-            rem -= n_u
-            if rem <= 0:
-                break
-        else:
-            hits += h_u * (rem / n_u)
-            break
-    return hits
+    if k <= 0:
+        return 0.0
+    threshold = np.partition(s, -k)[-k]
+    above = s > threshold
+    tied = s == threshold
+    return float(y[above].sum() + (k - above.sum()) * y[tied].mean())
+
+
+def aligned_scores(path, ids):
+    """Join OOF predictions by locus, including when TSV rows were reordered."""
+    score = pd.read_table(path).set_index("hp_id_ml").score
+    if not score.index.is_unique or not pd.Index(ids).is_unique or set(score.index) != set(ids):
+        raise ValueError(f"Invalid OOF locus keys in {path}")
+    if not np.isfinite(score).all():
+        raise ValueError(f"Non-finite OOF predictions in {path}")
+    return score.loc[ids].to_numpy()
 
 
 def panel_frac_for_recall(y, score, target_recall):
@@ -217,18 +219,17 @@ def bootstrap_diff(score_a: np.ndarray, score_b: np.ndarray, mask: np.ndarray = 
             d_h20.append(tie_aware_hits_at_k(yb, sa[idx], 20) - tie_aware_hits_at_k(yb, sb[idx], 20))
             d_h50.append(tie_aware_hits_at_k(yb, sa[idx], 50) - tie_aware_hits_at_k(yb, sb[idx], 50))
     d_ap, d_auc, d_h20, d_h50 = map(np.array, (d_ap, d_auc, d_h20, d_h50))
-    p_two = lambda d: float(2 * min((d <= 0).mean(), (d >= 0).mean()))
     return dict(
         delta_ap=float(average_precision_score(y, sa) - average_precision_score(y, sb)),
         delta_ap_lo=float(np.percentile(d_ap, 2.5)),
         delta_ap_hi=float(np.percentile(d_ap, 97.5)),
-        p_ap=p_two(d_ap),
+        p_ap=sign_tail(d_ap),
         delta_auc=float(roc_auc_score(y, sa) - roc_auc_score(y, sb)),
-        p_auc=p_two(d_auc),
+        p_auc=sign_tail(d_auc),
         delta_h20=float(tie_aware_hits_at_k(y, sa, 20) - tie_aware_hits_at_k(y, sb, 20)),
-        p_h20=p_two(d_h20),
+        p_h20=sign_tail(d_h20),
         delta_h50=float(tie_aware_hits_at_k(y, sa, 50) - tie_aware_hits_at_k(y, sb, 50)),
-        p_h50=p_two(d_h50),
+        p_h50=sign_tail(d_h50),
     )
 
 

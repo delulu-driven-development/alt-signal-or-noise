@@ -8,7 +8,6 @@ import lightgbm as lgb
 import numpy as np
 import pandas as pd
 from catboost import CatBoostRegressor
-from scipy.optimize import minimize
 from scipy.special import expit, logit
 from scipy.stats import rankdata
 from sklearn.compose import ColumnTransformer
@@ -124,7 +123,8 @@ log_experiment("E61_svr_slim_mt", "SVR(RBF, C=1.0) slim flow+phasing (MT)", "svr
 
 # ---- 2. Zero-tuning Multi-Family Ensembles (from saved leak-free OOFs on exact same folds) ----
 def load_oof(eid):
-    return pd.read_table(OOF_DIR / f"{eid}.tsv")["score"].values
+    from src.ml_v2.protocol import aligned_scores
+    return aligned_scores(OOF_DIR / f"{eid}.tsv", df.hp_id_ml)
 
 def to_logit(p):
     return logit(np.clip(p, 1e-4, 1 - 1e-4))
@@ -165,29 +165,66 @@ log_experiment("E76_ens2_lgb_svr", "Ensemble-2 equal prob (LGB_flow+SVR)", "ense
 ens_2_logit = expit(0.5 * to_logit(p_lgb_flow) + 0.5 * to_logit(p_svr))
 log_experiment("E77_ens2_lgb_svr_logit", "Ensemble-2 equal logit (LGB_flow+SVR)", "ensemble_eq", "multi_family", "logit_mean", ens_2_logit, 0.0, "Top 2 diverse families on logit scale")
 
-# ---- 3. Strict Nested Amplicon-Grouped CV for learned-weight Stacking (zero meta-leakage!) ----
-t0 = time.time()
-base_mat_logit = np.column_stack([to_logit(p_lgb_flow), to_logit(p_lgb_cmp), to_logit(p_lgb_ph), to_logit(p_svr), to_logit(p_cb)])
-y_cont_logit = logit(np.clip(df["noise_tumor"].values, EPS, 1 - EPS))
-oof_stack = np.zeros((len(SEEDS), len(df)))
-weights_all = []
-for si, seed in enumerate(SEEDS):
-    folds = get_amplicon_folds(df["amplicon_id"], seed, N_FOLDS)
-    pred = np.zeros(len(df))
+# E78 refits all five learners inside every outer training partition.
+from src.ml_v2.nested import stack_fold
+
+
+def base_predictions(fit, hold, seed):
+    """Predict paired strands, returning one logit per learner per held-out locus."""
+    forward,reverse = fwd_df[hold],rev_df[hold]
+    out=[]
+    for mode,cols,leaves in [('blood',COMPACT9+FLOW_FEATS,6), ('none',COMPACT9,4),
+                             ('blood',COMPACT9+PHASING,4), ('blood',None,0), ('blood',None,-1)]:
+        tr = make_train(fit,mode)
+        y = logit(np.clip(tr["_y"].values,EPS,1-EPS))
+        offset,of,orr = fit_offset(tr,forward,reverse,y,mode)
+        def features(frame, train=False):
+            if cols:
+                x=frame[cols].copy()
+                for c in set(cols)&CAT_BASE:
+                    x[c]=pd.Categorical(x[c],categories=range(5))
+            else:
+                num,cat = (SK_NUM,SK_CAT) if leaves==0 else (SK_NUM_SLIM,SK_CAT_SLIM)
+                x=frame[num+cat].copy()
+                for c in cat:
+                    x[c]=x[c].astype(str)
+            if mode=='blood':
+                x['_src']=frame['_src'].values if train else 0
+                if leaves==-1:
+                    x['_src']=x['_src'].astype(str)
+            return x
+        if cols:
+            model=lgb.LGBMRegressor(n_estimators=300, learning_rate=.03,num_leaves=leaves,
+                min_child_samples=25 if leaves==6 else 30,subsample=.8,subsample_freq=1,
+                colsample_bytree=.8,reg_lambda=3 if leaves==6 else 1,random_state=seed,
+                n_jobs=2,verbose=-1)
+        elif leaves==0:
+            transform=ColumnTransformer([('num', StandardScaler(), SK_NUM+['_src']),
+                ('cat',OneHotEncoder(handle_unknown='ignore',min_frequency=5),SK_CAT)])
+            model=Pipeline([('pre',transform),('svr',SVR(C=1.,epsilon=.1))])
+        else:
+            model=CatBoostRegressor(iterations=500,learning_rate=.03,depth=4,l2_leaf_reg=12,
+                random_seed=seed,thread_count=3,verbose=0,allow_writing_files=False,
+                cat_features=SK_CAT_SLIM+['_src'])
+        model.fit(features(tr,True),y-offset)
+        out.append(to_logit((expit(of+model.predict(features(forward)))+
+                             expit(orr+model.predict(features(reverse))))/2))
+    return np.column_stack(out)
+
+
+t0=time.time()
+oof_stack=np.zeros((len(SEEDS),len(df)))
+weights_all=[]
+for si,seed in enumerate(SEEDS):
+    groups=df.amplicon_id
+    folds=get_amplicon_folds(groups,seed,N_FOLDS)
     for f in range(N_FOLDS):
-        tr, te = folds != f, folds == f
-        # Non-negative ridge-regularized simplex weights minimizing MSE on outer-train logit(noise_tumor)
-        X_tr, y_tr = base_mat_logit[tr], y_cont_logit[tr]
-        def loss_fn(w):
-            w = w / np.sum(w)
-            return np.mean((X_tr @ w - y_tr) ** 2) + 0.01 * np.sum((w - 0.2) ** 2)
-        res = minimize(loss_fn, np.full(5, 0.2), bounds=[(0.0, 1.0)] * 5)
-        w = res.x / np.sum(res.x)
+        hold=folds==f
+        pred,w=stack_fold(groups,to_logit(df.noise_tumor.values),hold,base_predictions,seed*10+f)
         weights_all.append(w)
-        pred[te] = expit(base_mat_logit[te] @ w)
-    oof_stack[si] = pred
-mean_w = np.mean(weights_all, axis=0)
-log_experiment("E78_stack5_nested", "Nested Simplex Stack (3LGB+SVR+CB)", "stack_nested", "multi_family", "nested_logit_mse",
+        oof_stack[si,hold]=pred
+mean_w=np.mean(weights_all,axis=0)
+log_experiment("E78_stack5_nested", "3-inner-fold Simplex Stack (3LGB+SVR+CB)", "stack_nested", "multi_family", "nested_logit_mse",
                oof_stack.mean(0), time.time() - t0, f"mean weights={[round(x,2) for x in mean_w]}")
 
 # ---- 4. Bootstrap Significance of Final Candidate vs Baselines ----

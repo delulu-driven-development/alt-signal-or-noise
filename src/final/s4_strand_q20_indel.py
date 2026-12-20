@@ -30,8 +30,8 @@ def bh(p):
 
 
 # ======================= 1. DIRECTION ASYMMETRY =======================================================
-f_nr = 1 - M.fref / M.fd
-r_nr = 1 - M.rref / M.rd_
+f_nr = 1 - M.fref / np.where(M.fd > 0, M.fd, np.nan)
+r_nr = 1 - M.rref / np.where(M.rd_ > 0, M.rd_, np.nan)
 good = M.ok30 & (M.fd >= 10) & (M.rd_ >= 10)
 f_m = np.where(good, f_nr, np.nan); r_m = np.where(good, r_nr, np.nan)
 n_ok = good.sum(1)
@@ -54,6 +54,7 @@ A["cohort_median"] = M.med(M.nonref, M.ok30)
 A["higher_dir"] = np.where(A.fwd_median > A.rev_median, "fwd", "rev")
 comp = str.maketrans("ACGT", "TGCA")
 A["base_high_dir"] = np.where(A.higher_dir == "fwd", A.base, A.base.map(lambda b: b.translate(comp)))
+A.loc[A.gap.isna() | A.gap.eq(0), ["higher_dir", "base_high_dir"]] = pd.NA
 A.to_csv(OUT / "strand_asymmetry.tsv", sep="\t", index=False)
 ev = A[A.n_samples.notna()]
 print(len(ev), "loci evaluable")

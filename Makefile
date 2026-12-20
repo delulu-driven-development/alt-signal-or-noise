@@ -34,7 +34,7 @@ BED     := $(DATA)/OncoPanel_Hotspot_210_Designed.bed
 MAIN_SRC := src/main/run.py src/shared/inputs.py src/main/counting.py src/main/observations.py src/main/annotations.py \
             src/main/screening.py src/main/cohort.py src/main/review.py src/main/stability.py src/main/report.py \
             src/main/workbook.py src/main/evidence.py
-NOTEBOOKS := notebooks/01_warmup.ipynb notebooks/02_main_task.ipynb notebooks/03_ml.ipynb
+NOTEBOOKS := $(sort $(wildcard notebooks/0*.ipynb))
 
 .PHONY: all warmup main alignment validation ml figures notebooks submission test \
         index align coverage metrics cohort popfreq classify review-package clean-main bio
@@ -161,6 +161,7 @@ test:
 	$(PY) -m pytest -q tests
 
 review-package:
+	$(PY) -m src.submission.reader
 	$(PY) -m src.submission.package
 
 clean-main:
@@ -180,3 +181,25 @@ jury-check:
 
 jury-notebooks:
 	$(PY) -m nbconvert --execute --to notebook --inplace --ExecutePreprocessor.timeout=600 notebooks/0*.ipynb
+
+.PHONY: ml-v2 recount release
+ml-v2: $(ML)/nested_metrics.tsv
+	@set -e; for wave in src/ml_v2/exp_wave*.py; do echo "$$wave"; $(PY) -m src.ml_v2.$$(basename "$$wave" .py); done
+	$(PY) -m src.ml_v2.predict_v2 --bed $(BED) -o results/ml_v2/panel_predictions_v2.tsv
+
+# Start in a fresh checkout. Never silently reuse per-sample BAMs.
+recount:
+	@test -z "$$(find results/bam -name '*.bam' 2>/dev/null)" || { echo 'Use a fresh checkout for recount'; exit 1; }
+	$(MAKE) -B main
+	$(MAKE) alignment
+	$(MAKE) validation ml
+	$(MAKE) ml-v2
+	$(MAKE) release
+
+release:
+	$(PY) -m src.bio.annotation --offline
+	$(MAKE) audit submission
+	$(MAKE) jury-report
+	$(MAKE) jury-notebooks
+	$(MAKE) jury-check
+	$(MAKE) review-package

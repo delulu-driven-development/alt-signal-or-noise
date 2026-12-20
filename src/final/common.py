@@ -5,6 +5,7 @@ registers each reported number through `key()` so KEY_NUMBERS.tsv is generated, 
 """
 
 import json
+import matplotlib.pyplot as plt
 from functools import cache
 from pathlib import Path
 
@@ -71,6 +72,7 @@ def wilson(k, n, z=1.96):
 
 def savefig(fig, name):
     p = FIG / name
-    fig.savefig(p.with_suffix(".svg"), bbox_inches="tight")
+    with plt.rc_context({"svg.hashsalt":"alt"}):
+        fig.savefig(p.with_suffix(".svg"), bbox_inches="tight", metadata={"Date":None})
     fig.savefig(p, dpi=300, bbox_inches="tight")
     return p

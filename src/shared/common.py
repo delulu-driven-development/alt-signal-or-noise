@@ -52,7 +52,7 @@ class Sample:
 
 
 def parse_fastq_name(path: Path) -> tuple[str, str]:
-    """IonXpress_001-VP_4251_HS_v2.fastq -> ("IonXpress_001", "VP_4251")."""
+    """Split a FASTQ basename into a barcode and a sample label."""
     stem = path.name.split(".")[0]
     barcode, _, name = stem.partition("-")
     name = re.sub(r"_HS_v\d+$", "", name)
