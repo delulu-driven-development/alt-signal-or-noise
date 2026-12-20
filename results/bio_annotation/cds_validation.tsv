@@ -1,0 +1,280 @@
+transcript_id	gene_symbol	strand	biotype	is_canonical	n_exons	cds_length	cds_matches_ensembl	ensembl_5prime_N_padding	matches_after_padding	protein_matches_ensembl	problems
+ENST00000078429	GNA11	1	protein_coding	True	7	1080	True	0	False	True	
+ENST00000231790	MLH1	1	protein_coding	True	19	2271	True	0	False	True	
+ENST00000241453	FLT3	-1	protein_coding	True	24	2982	True	0	False	True	
+ENST00000249373	SMO	1	protein_coding	True	12	2364	True	0	False	True	
+ENST00000256078	KRAS	-1	protein_coding	True	6	570	True	0	False	True	
+ENST00000256474	VHL	1	protein_coding	True	3	642	True	0	False	True	
+ENST00000257290	PDGFRA	1	protein_coding	True	23	3270	True	0	False	True	
+ENST00000257430	APC	1	protein_coding	False	16	8532	True	0	False	True	
+ENST00000257555	HNF1A	1	protein_coding	True	10	1896	True	0	False	True	
+ENST00000260795	FGFR3	1	protein_coding	False	17	2421	True	0	False	True	
+ENST00000260943	ERBB4	-1	protein_coding	False	19	2194	False	1	True	False	CDS length not a multiple of 3; no ATG at CDS start; no stop codon at CDS end / internal stop
+ENST00000261769	CDH1	1	protein_coding	True	16	2649	True	0	False	True	
+ENST00000263121	SMARCB1	1	protein_coding	True	9	1158	True	0	False	True	
+ENST00000263923	KDR	-1	protein_coding	True	30	4071	True	0	False	True	
+ENST00000263967	PIK3CA	1	protein_coding	True	21	3207	True	0	False	True	
+ENST00000263981	FBXW7	-1	protein_coding	False	11	1884	True	0	False	True	
+ENST00000265620	GNAS	1	protein_coding	False	12	1140	True	0	False	True	
+ENST00000267163	RB1	1	protein_coding	True	27	2787	True	0	False	True	
+ENST00000269305	TP53	-1	protein_coding	True	11	1182	True	0	False	True	
+ENST00000269571	ERBB2	1	protein_coding	True	27	3768	True	0	False	True	
+ENST00000275493	EGFR	1	protein_coding	True	28	3633	True	0	False	True	
+ENST00000277541	NOTCH1	-1	protein_coding	True	34	7668	True	0	False	True	
+ENST00000278616	ATM	1	protein_coding	True	63	9171	True	0	False	True	
+ENST00000281708	FBXW7	-1	protein_coding	True	12	2124	True	0	False	True	
+ENST00000286301	CSF1R	-1	protein_coding	True	22	2919	True	0	False	True	
+ENST00000286548	GNAQ	-1	protein_coding	True	7	1080	True	0	False	True	
+ENST00000288135	KIT	1	protein_coding	True	21	2931	True	0	False	True	
+ENST00000288602	BRAF	-1	protein_coding	True	18	2301	True	0	False	True	
+ENST00000296555	FBXW7	-1	protein_coding	False	11	1770	True	0	False	True	
+ENST00000296930	NPM1	1	protein_coding	True	11	885	True	0	False	True	
+ENST00000304494	CDKN2A	-1	protein_coding	False	3	471	True	0	False	True	
+ENST00000306090	GNAS	1	protein_coding	False	13	1143	True	0	False	True	
+ENST00000311189	HRAS	-1	protein_coding	False	6	570	True	0	False	True	
+ENST00000311936	KRAS	-1	protein_coding	False	5	567	True	0	False	True	
+ENST00000313949	GNAS	1	protein_coding	False	13	738	True	0	False	True	
+ENST00000318493	MET	1	protein_coding	True	21	4227	True	0	False	True	
+ENST00000318560	ABL1	1	protein_coding	False	11	3393	True	0	False	True	
+ENST00000320356	EZH2	-1	protein_coding	True	20	2256	True	0	False	True	
+ENST00000326324	FGFR1	-1	protein_coding	False	17	2196	True	0	False	True	
+ENST00000326873	STK11	1	protein_coding	True	10	1302	True	0	False	True	
+ENST00000330062	IDH2	-1	protein_coding	True	11	1359	True	0	False	True	
+ENST00000335922	FGFR1	-1	protein_coding	False	19	2439	True	0	False	True	
+ENST00000336553	FGFR2	-1	protein_coding	False	16	2008	True	0	False	True	CDS length not a multiple of 3; no stop codon at CDS end / internal stop
+ENST00000340058	RET	1	protein_coding	False	19	3219	True	0	False	True	
+ENST00000340107	FGFR3	1	protein_coding	True	18	2427	True	0	False	True	
+ENST00000341462	FGFR1	-1	protein_coding	False	18	2469	True	0	False	True	
+ENST00000342788	ERBB4	-1	protein_coding	True	28	3927	True	0	False	True	
+ENST00000342916	EGFR	1	protein_coding	False	16	1887	True	0	False	True	
+ENST00000342988	SMAD4	1	protein_coding	True	12	1659	True	0	False	True	
+ENST00000344576	EGFR	1	protein_coding	False	16	2118	True	0	False	True	
+ENST00000344921	SMARCB1	1	protein_coding	False	9	1185	True	0	False	True	
+ENST00000345146	IDH1	-1	protein_coding	False	10	1245	True	0	False	True	
+ENST00000345392	VHL	1	protein_coding	False	2	519	True	0	False	True	
+ENST00000346997	FGFR2	-1	protein_coding	False	17	2460	True	0	False	True	
+ENST00000349310	AKT1	-1	protein_coding	False	15	1443	True	0	False	True	
+ENST00000349496	CTNNB1	1	protein_coding	True	15	2346	True	0	False	True	
+ENST00000350995	EZH2	-1	protein_coding	False	19	2124	True	0	False	True	
+ENST00000351677	PTPN11	1	protein_coding	True	16	1782	True	0	False	True	
+ENST00000351936	FGFR2	-1	protein_coding	False	18	2358	True	0	False	True	
+ENST00000351986	NPM1	1	protein_coding	False	10	798	True	0	False	True	
+ENST00000352904	FGFR3	1	protein_coding	False	15	2085	True	0	False	True	
+ENST00000354359	GNAS	1	protein_coding	False	13	1188	True	0	False	True	
+ENST00000355710	RET	1	protein_coding	True	20	3345	True	0	False	True	
+ENST00000356207	FGFR1	-1	protein_coding	False	17	2202	True	0	False	True	
+ENST00000356226	FGFR2	-1	protein_coding	False	16	2115	True	0	False	True	
+ENST00000357555	FGFR2	-1	protein_coding	False	17	2124	True	0	False	True	
+ENST00000358208	SRC	1	protein_coding	False	12	1611	True	0	False	True	
+ENST00000358487	FGFR2	-1	protein_coding	False	18	2466	True	0	False	True	
+ENST00000359597	TP53	-1	protein_coding	False	9	1032	True	0	False	True	
+ENST00000360144	FGFR2	-1	protein_coding	False	17	2043	True	0	False	True	
+ENST00000360723	SRC	1	protein_coding	False	13	1629	True	0	False	True	
+ENST00000361570	CDKN2A	-1	protein_coding	False	3	522	True	0	False	True	
+ENST00000369056	FGFR2	-1	protein_coding	False	17	2310	True	0	False	True	
+ENST00000369058	FGFR2	-1	protein_coding	False	17	2304	True	0	False	True	no stop codon at CDS end / internal stop
+ENST00000369059	FGFR2	-1	protein_coding	False	16	2124	True	0	False	True	
+ENST00000369060	FGFR2	-1	protein_coding	False	16	2118	True	0	False	True	
+ENST00000369061	FGFR2	-1	protein_coding	False	15	2130	True	0	False	True	
+ENST00000369535	NRAS	-1	protein_coding	True	7	570	True	0	False	True	
+ENST00000371075	GNAS	1	protein_coding	False	13	738	True	0	False	True	
+ENST00000371085	GNAS	1	protein_coding	False	13	1185	True	0	False	True	
+ENST00000371095	GNAS	1	protein_coding	False	12	1143	True	0	False	True	
+ENST00000371100	GNAS	1	protein_coding	True	13	3114	True	0	False	True	
+ENST00000371102	GNAS	1	protein_coding	False	12	3072	True	0	False	True	
+ENST00000371953	PTEN	1	protein_coding	True	9	1212	True	0	False	True	
+ENST00000372348	ABL1	1	protein_coding	True	11	3450	True	0	False	True	
+ENST00000372470	MPL	1	protein_coding	True	12	1908	True	0	False	True	
+ENST00000373558	SRC	1	protein_coding	False	12	1629	True	0	False	True	
+ENST00000373567	SRC	1	protein_coding	False	12	1611	True	0	False	True	
+ENST00000373578	SRC	1	protein_coding	True	14	1611	True	0	False	True	
+ENST00000380151	CDKN2A	-1	nonsense_mediated_decay	False	3	351	True	0	False	True	
+ENST00000380982	FLT3	-1	protein_coding	False	24	2991	True	0	False	True	
+ENST00000380987	FLT3	-1	nonsense_mediated_decay	False	25	2220	True	0	False	True	
+ENST00000381652	JAK2	1	protein_coding	True	25	3399	True	0	False	True	
+ENST00000389048	ALK	-1	protein_coding	True	29	4863	True	0	False	True	
+ENST00000392597	PTPN11	1	protein_coding	False	11	1383	True	0	False	True	
+ENST00000393956	FBXW7	-1	protein_coding	False	10	1596	True	0	False	True	
+ENST00000396183	CTNNB1	1	protein_coding	False	16	2346	True	0	False	True	
+ENST00000396185	CTNNB1	1	protein_coding	False	16	2346	True	0	False	True	
+ENST00000397091	FGFR1	-1	protein_coding	False	18	2463	True	0	False	True	
+ENST00000397103	FGFR1	-1	protein_coding	False	16	2202	True	0	False	True	
+ENST00000397108	FGFR1	-1	protein_coding	False	19	2463	True	0	False	True	
+ENST00000397113	FGFR1	-1	protein_coding	False	18	2463	True	0	False	True	
+ENST00000397476	GNAQ	-1	protein_coding	False	6	474	True	0	False	True	
+ENST00000397594	HRAS	-1	protein_coding	False	5	513	True	0	False	True	
+ENST00000397596	HRAS	-1	protein_coding	False	5	570	True	0	False	True	
+ENST00000397752	MET	1	protein_coding	False	21	4173	True	0	False	True	
+ENST00000398417	SMAD4	1	protein_coding	False	12	1659	True	0	False	True	
+ENST00000400024	HNF1A	1	protein_coding	False	7	1629	True	0	False	True	
+ENST00000402597	ERBB4	-1	protein_coding	False	28	3897	True	0	False	True	
+ENST00000402615	AKT1	-1	protein_coding	False	14	1443	True	0	False	True	
+ENST00000402929	HNF1A	1	protein_coding	False	6	1563	True	0	False	True	
+ENST00000404796	RP11-145E5.5	1	nonsense_mediated_decay	True	6	432	True	0	False	True	
+ENST00000405570	CTNNB1	1	protein_coding	False	16	2346	True	0	False	True	
+ENST00000406381	ERBB2	1	protein_coding	False	29	3678	True	0	False	True	
+ENST00000407082	SMARCB1	1	protein_coding	False	8	1020	True	0	False	True	
+ENST00000407422	SMARCB1	1	protein_coding	False	9	1131	True	0	False	True	
+ENST00000407796	AKT1	-1	protein_coding	False	14	1443	True	0	False	True	
+ENST00000412135	FGFR3	1	protein_coding	False	16	2085	True	0	False	True	
+ENST00000412167	KIT	1	protein_coding	False	21	2919	True	0	False	True	
+ENST00000413212	MLH1	1	nonsense_mediated_decay	False	4	157	False	2	True	False	CDS length not a multiple of 3; no ATG at CDS start; no stop codon at CDS end / internal stop
+ENST00000413465	TP53	-1	protein_coding	False	7	858	True	0	False	True	
+ENST00000413998	MPL	1	protein_coding	False	10	1650	True	0	False	True	
+ENST00000415282	IDH1	-1	protein_coding	False	4	472	True	0	False	True	CDS length not a multiple of 3; no stop codon at CDS end / internal stop
+ENST00000415913	IDH1	-1	protein_coding	True	10	1245	True	0	False	True	
+ENST00000417137	SMARCB1	1	protein_coding	False	5	682	True	0	False	True	CDS length not a multiple of 3; no stop codon at CDS end / internal stop
+ENST00000417302	HRAS	-1	protein_coding	False	6	513	True	0	False	True	
+ENST00000420246	TP53	-1	protein_coding	False	12	1026	True	0	False	True	
+ENST00000420316	EGFR	1	protein_coding	False	10	1218	True	0	False	True	
+ENST00000422097	MET	1	protein_coding	False	4	645	True	0	False	True	no ATG at CDS start
+ENST00000422392	CDH1	1	protein_coding	False	15	2466	True	0	False	True	
+ENST00000425967	FGFR1	-1	protein_coding	True	19	2562	True	0	False	True	
+ENST00000426215	CTNNB1	1	protein_coding	False	5	178	True	0	False	True	CDS length not a multiple of 3; no stop codon at CDS end / internal stop
+ENST00000429361	FGFR2	-1	protein_coding	False	9	1116	True	0	False	True	no ATG at CDS start
+ENST00000431873	ALK	-1	protein_coding	False	4	1353	True	0	False	True	
+ENST00000431914	CTNNB1	1	protein_coding	False	4	449	True	0	False	True	CDS length not a multiple of 3; no stop codon at CDS end / internal stop
+ENST00000434187	FGFR1	-1	protein_coding	False	4	164	True	0	False	True	CDS length not a multiple of 3; no stop codon at CDS end / internal stop
+ENST00000435176	MLH1	1	protein_coding	False	19	1977	True	0	False	True	
+ENST00000435846	ERBB4	-1	protein_coding	False	5	385	True	0	False	True	CDS length not a multiple of 3; no stop codon at CDS end / internal stop
+ENST00000436117	MET	1	protein_coding	False	9	2295	True	0	False	True	
+ENST00000436443	ERBB4	-1	protein_coding	False	27	3879	True	0	False	True	
+ENST00000440486	FGFR3	1	protein_coding	False	18	2421	True	0	False	True	
+ENST00000441708	CTNNB1	1	protein_coding	False	4	300	True	0	False	True	no stop codon at CDS end / internal stop
+ENST00000442591	EGFR	1	protein_coding	False	18	1974	True	0	False	True	
+ENST00000445403	SRC	1	protein_coding	False	13	1611	True	0	False	True	
+ENST00000445658	ERBB2	1	protein_coding	False	21	2940	True	0	False	True	
+ENST00000445888	TP53	-1	protein_coding	False	11	1182	True	0	False	True	
+ENST00000446177	CDKN2A	-1	protein_coding	False	3	504	True	0	False	True	
+ENST00000446179	IDH1	-1	protein_coding	False	10	1245	True	0	False	True	
+ENST00000447712	FGFR1	-1	protein_coding	False	18	2469	True	0	False	True	
+ENST00000447829	MLH1	1	nonsense_mediated_decay	False	4	176	False	1	True	False	CDS length not a multiple of 3; no ATG at CDS start; no stop codon at CDS end / internal stop
+ENST00000450046	EGFR	1	protein_coding	False	4	384	True	0	False	True	no stop codon at CDS end / internal stop
+ENST00000450969	CTNNB1	1	protein_coding	False	4	326	True	0	False	True	CDS length not a multiple of 3; no stop codon at CDS end / internal stop
+ENST00000451590	HRAS	-1	protein_coding	True	5	570	True	0	False	True	
+ENST00000452201	SMAD4	1	protein_coding	False	9	534	True	0	False	True	
+ENST00000452508	ATM	1	protein_coding	False	64	9171	True	0	False	True	
+ENST00000453024	CTNNB1	1	protein_coding	False	17	2325	True	0	False	True	
+ENST00000454623	MET	1	protein_coding	False	3	475	True	0	False	True	CDS length not a multiple of 3; no ATG at CDS start; no stop codon at CDS end / internal stop
+ENST00000454757	EGFR	1	protein_coding	False	28	3474	True	0	False	True	
+ENST00000455089	EGFR	1	protein_coding	False	26	3276	True	0	False	True	
+ENST00000455263	TP53	-1	protein_coding	False	12	1041	True	0	False	True	
+ENST00000455445	MLH1	1	protein_coding	False	19	1548	True	0	False	True	
+ENST00000456159	MET	1	protein_coding	False	3	572	True	0	False	True	CDS length not a multiple of 3; no stop codon at CDS end / internal stop
+ENST00000456676	MLH1	1	protein_coding	False	17	2039	False	1	True	False	CDS length not a multiple of 3; no ATG at CDS start; no stop codon at CDS end / internal stop
+ENST00000457016	APC	1	protein_coding	True	16	8532	True	0	False	True	
+ENST00000457416	FGFR2	-1	protein_coding	True	18	2469	True	0	False	True	
+ENST00000458009	MLH1	1	nonsense_mediated_decay	False	5	286	False	2	True	False	CDS length not a multiple of 3; no ATG at CDS start; no stop codon at CDS end / internal stop
+ENST00000458205	MLH1	1	protein_coding	False	20	1548	True	0	False	True	
+ENST00000458235	JAK3	-1	protein_coding	True	24	3375	True	0	False	True	
+ENST00000460911	EZH2	-1	protein_coding	False	20	2241	True	0	False	True	
+ENST00000462420	SMO	1	nonsense_mediated_decay	False	6	456	True	0	False	True	no ATG at CDS start
+ENST00000467505	RB1	1	nonsense_mediated_decay	False	3	162	True	0	False	True	
+ENST00000468036	PIK3CA	1	protein_coding	False	2	354	True	0	False	True	no stop codon at CDS end / internal stop
+ENST00000475779	SMO	1	nonsense_mediated_decay	False	5	213	True	0	False	True	no ATG at CDS start
+ENST00000476773	EZH2	-1	protein_coding	False	19	2088	True	0	False	True	
+ENST00000478654	EZH2	-1	protein_coding	False	20	2088	True	0	False	True	
+ENST00000478859	FGFR2	-1	protein_coding	False	17	1782	True	0	False	True	
+ENST00000479537	BRAF	-1	nonsense_mediated_decay	False	6	309	True	0	False	True	no ATG at CDS start
+ENST00000479692	CDKN2A	-1	protein_coding	False	3	366	True	0	False	True	
+ENST00000481110	FGFR3	1	protein_coding	False	17	2379	True	0	False	True	
+ENST00000483967	EZH2	-1	protein_coding	False	20	2214	True	0	False	True	
+ENST00000484370	FGFR1	-1	nonsense_mediated_decay	False	6	453	True	0	False	True	
+ENST00000487647	FGFR1	-1	nonsense_mediated_decay	False	12	186	True	0	False	True	
+ENST00000492143	EZH2	-1	nonsense_mediated_decay	False	19	1005	True	0	False	True	
+ENST00000493230	HRAS	-1	nonsense_mediated_decay	False	7	513	True	0	False	True	
+ENST00000494262	CDKN2A	-1	protein_coding	False	4	318	True	0	False	True	
+ENST00000496384	BRAF	-1	protein_coding	False	10	1127	False	1	True	False	CDS length not a multiple of 3; no ATG at CDS start; no stop codon at CDS end / internal stop
+ENST00000497750	CDKN2A	-1	protein_coding	False	2	315	True	0	False	True	
+ENST00000497784	BRAF	-1	nonsense_mediated_decay	False	19	585	True	0	False	True	no ATG at CDS start
+ENST00000498124	CDKN2A	-1	protein_coding	True	4	504	True	0	False	True	
+ENST00000498628	CDKN2A	-1	protein_coding	False	3	318	True	0	False	True	
+ENST00000498820	RET	1	protein_coding	False	5	544	True	0	False	True	CDS length not a multiple of 3; no stop codon at CDS end / internal stop
+ENST00000503591	TP53	-1	protein_coding	False	6	383	True	0	False	True	CDS length not a multiple of 3; no stop codon at CDS end / internal stop
+ENST00000504875	CSF1R	-1	nonsense_mediated_decay	False	20	2016	True	0	False	True	
+ENST00000507166	FIP1L1	1	protein_coding	False	24	2550	True	0	False	True	
+ENST00000507379	APC	1	protein_coding	False	14	3406	True	0	False	True	CDS length not a multiple of 3; no stop codon at CDS end / internal stop
+ENST00000507588	FGFR3	1	protein_coding	False	4	336	True	0	False	True	no ATG at CDS start; no stop codon at CDS end / internal stop
+ENST00000508376	APC	1	protein_coding	False	17	8532	True	0	False	True	
+ENST00000508624	APC	1	nonsense_mediated_decay	False	17	864	True	0	False	True	
+ENST00000508793	TP53	-1	protein_coding	False	5	496	True	0	False	True	CDS length not a multiple of 3; no stop codon at CDS end / internal stop
+ENST00000509490	PDGFRA	1	nonsense_mediated_decay	False	18	2232	True	0	False	True	
+ENST00000509690	TP53	-1	protein_coding	False	6	597	True	0	False	True	no stop codon at CDS end / internal stop
+ENST00000512211	APC	1	protein_coding	False	16	3914	True	0	False	True	CDS length not a multiple of 3; no stop codon at CDS end / internal stop
+ENST00000514944	TP53	-1	protein_coding	False	6	467	True	0	False	True	CDS length not a multiple of 3; no stop codon at CDS end / internal stop
+ENST00000517671	NPM1	1	protein_coding	False	12	885	True	0	False	True	
+ENST00000520401	CTC-554D6.1	1	nonsense_mediated_decay	True	8	284	False	1	True	False	CDS length not a multiple of 3; no ATG at CDS start; no stop codon at CDS end / internal stop
+ENST00000524755	C11orf65	-1	protein_coding	False	4	317	False	1	True	False	CDS length not a multiple of 3; no ATG at CDS start; no stop codon at CDS end / internal stop
+ENST00000525001	FGFR1	-1	protein_coding	False	7	896	True	0	False	True	CDS length not a multiple of 3; no stop codon at CDS end / internal stop
+ENST00000525729	C11orf65	-1	protein_coding	False	7	741	True	0	False	True	
+ENST00000526742	FGFR1	-1	protein_coding	False	5	436	True	0	False	True	CDS length not a multiple of 3; no stop codon at CDS end / internal stop
+ENST00000527531	C11orf65	-1	nonsense_mediated_decay	False	12	942	True	0	False	True	
+ENST00000527670	JAK3	-1	protein_coding	False	23	3375	True	0	False	True	
+ENST00000527805	ATM	1	protein_coding	False	27	4108	True	0	False	True	CDS length not a multiple of 3; no stop codon at CDS end / internal stop
+ENST00000529552	FGFR1	-1	protein_coding	False	5	426	True	0	False	True	no stop codon at CDS end / internal stop
+ENST00000529588	ATM	1	nonsense_mediated_decay	False	5	233	False	1	True	False	CDS length not a multiple of 3; no ATG at CDS start; no stop codon at CDS end / internal stop
+ENST00000530568	FGFR1	-1	protein_coding	False	4	257	True	0	False	True	CDS length not a multiple of 3; no stop codon at CDS end / internal stop
+ENST00000530628	CDKN2A	-1	protein_coding	False	3	399	True	0	False	True	
+ENST00000532791	FGFR1	-1	protein_coding	False	18	2463	True	0	False	True	
+ENST00000533668	FGFR1	-1	protein_coding	False	5	419	True	0	False	True	CDS length not a multiple of 3; no stop codon at CDS end / internal stop
+ENST00000534444	JAK3	-1	protein_coding	False	23	3285	True	0	False	True	
+ENST00000535955	HNF1A	1	protein_coding	False	2	345	True	0	False	True	no ATG at CDS start
+ENST00000536378	MLH1	1	protein_coding	False	19	1383	True	0	False	True	
+ENST00000537084	FLT3	-1	protein_coding	False	23	2859	True	0	False	True	
+ENST00000538626	HNF1A	1	protein_coding	False	2	375	True	0	False	True	
+ENST00000538646	HNF1A	1	nonsense_mediated_decay	False	6	837	True	0	False	True	
+ENST00000539477	MLH1	1	protein_coding	False	18	1548	True	0	False	True	
+ENST00000539704	MET	1	protein_coding	False	7	783	True	0	False	True	
+ENST00000539790	IDH2	-1	protein_coding	False	9	969	True	0	False	True	
+ENST00000539801	JAK2	1	protein_coding	False	24	3399	True	0	False	True	
+ENST00000540108	HNF1A	1	nonsense_mediated_decay	False	9	360	True	0	False	True	
+ENST00000540147	ERBB2	1	protein_coding	False	27	3678	True	0	False	True	
+ENST00000540499	IDH2	-1	protein_coding	False	11	1203	True	0	False	True	
+ENST00000541220	EZH2	-1	protein_coding	False	19	2088	True	0	False	True	
+ENST00000541395	HNF1A	1	protein_coding	False	9	1989	True	0	False	True	
+ENST00000541774	ERBB2	1	protein_coding	False	27	3723	True	0	False	True	
+ENST00000541924	HNF1A	1	nonsense_mediated_decay	False	6	744	True	0	False	True	
+ENST00000543093	CSF1R	-1	protein_coding	False	6	921	True	0	False	True	
+ENST00000543427	HNF1A	1	protein_coding	False	7	1212	True	0	False	True	
+ENST00000544168	AKT1	-1	protein_coding	False	12	1257	True	0	False	True	
+ENST00000544413	HNF1A	1	protein_coding	False	10	1917	True	0	False	True	
+ENST00000544510	JAK2	1	protein_coding	False	22	2952	True	0	False	True	
+ENST00000544574	HNF1A	1	nonsense_mediated_decay	False	3	126	True	0	False	True	
+ENST00000554581	AKT1	-1	protein_coding	True	13	1443	True	0	False	True	
+ENST00000554848	AKT1	-1	protein_coding	False	14	1443	True	0	False	True	
+ENST00000555380	AKT1	-1	protein_coding	False	5	317	True	0	False	True	CDS length not a multiple of 3; no stop codon at CDS end / internal stop
+ENST00000555528	AKT1	-1	protein_coding	False	14	1443	True	0	False	True	
+ENST00000555926	AKT1	-1	protein_coding	False	5	275	True	0	False	True	CDS length not a multiple of 3; no stop codon at CDS end / internal stop
+ENST00000556131	KRAS	-1	protein_coding	False	3	132	True	0	False	True	
+ENST00000557334	KRAS	-1	protein_coding	False	3	228	True	0	False	True	
+ENST00000559482	IDH2	-1	protein_coding	False	8	939	True	0	False	True	
+ENST00000560061	IDH2	-1	nonsense_mediated_decay	False	9	117	True	0	False	True	
+ENST00000560968	HNF1A	1	nonsense_mediated_decay	False	10	1070	False	1	True	False	CDS length not a multiple of 3; no ATG at CDS start; no stop codon at CDS end / internal stop
+ENST00000561751	CDH1	1	nonsense_mediated_decay	False	5	466	False	2	True	False	CDS length not a multiple of 3; no ATG at CDS start; no stop codon at CDS end / internal stop
+ENST00000566510	CDH1	1	nonsense_mediated_decay	False	15	1245	True	0	False	True	
+ENST00000566612	CDH1	1	nonsense_mediated_decay	False	15	1614	True	0	False	True	
+ENST00000576024	TP53	-1	protein_coding	False	2	95	False	1	True	False	CDS length not a multiple of 3; no ATG at CDS start; no stop codon at CDS end / internal stop
+ENST00000578373	ERBB2	1	nonsense_mediated_decay	False	27	273	True	0	False	True	
+ENST00000578845	CDKN2A	-1	protein_coding	False	2	318	True	0	False	True	
+ENST00000579122	CDKN2A	-1	protein_coding	False	3	417	True	0	False	True	
+ENST00000579755	CDKN2A	-1	protein_coding	False	3	399	True	0	False	True	
+ENST00000580074	ERBB2	1	protein_coding	False	6	754	False	1	True	False	CDS length not a multiple of 3; no ATG at CDS start; no stop codon at CDS end / internal stop
+ENST00000584450	ERBB2	1	protein_coding	False	26	3168	True	0	False	True	
+ENST00000584601	ERBB2	1	protein_coding	False	31	3678	True	0	False	True	
+ENST00000585851	STK11	1	protein_coding	False	3	460	True	0	False	True	CDS length not a multiple of 3; no stop codon at CDS end / internal stop
+ENST00000586243	STK11	1	protein_coding	False	5	844	False	2	True	False	CDS length not a multiple of 3; no ATG at CDS start; no stop codon at CDS end / internal stop
+ENST00000587636	GNA11	1	protein_coding	False	6	710	False	1	True	False	CDS length not a multiple of 3; no ATG at CDS start; no stop codon at CDS end / internal stop
+ENST00000588745	SMAD4	1	protein_coding	False	8	1371	True	0	False	True	
+ENST00000588860	SMAD4	1	protein_coding	False	3	380	True	0	False	True	CDS length not a multiple of 3; no stop codon at CDS end / internal stop
+ENST00000589941	SMAD4	1	protein_coding	False	3	362	True	0	False	True	CDS length not a multiple of 3; no stop codon at CDS end / internal stop
+ENST00000590061	SMAD4	1	protein_coding	False	3	421	True	0	False	True	CDS length not a multiple of 3; no stop codon at CDS end / internal stop
+ENST00000590722	RP11-729L2.2	1	nonsense_mediated_decay	True	9	261	True	0	False	True	
+ENST00000591914	SMAD4	1	protein_coding	False	4	454	True	0	False	True	CDS length not a multiple of 3; no stop codon at CDS end / internal stop
+ENST00000592186	SMAD4	1	nonsense_mediated_decay	False	9	963	True	0	False	True	
+ENST00000593219	STK11	1	nonsense_mediated_decay	False	9	306	True	0	False	True	
+ENST00000593223	SMAD4	1	protein_coding	False	2	249	True	0	False	True	no ATG at CDS start
+ENST00000603548	FBXW7	-1	protein_coding	False	13	2124	True	0	False	True	
+ENST00000603841	FBXW7	-1	protein_coding	False	11	2124	True	0	False	True	
+ENST00000604005	GNAS	1	protein_coding	False	8	482	True	0	False	True	CDS length not a multiple of 3; no stop codon at CDS end / internal stop
+ENST00000604236	FGFR2	-1	nonsense_mediated_decay	False	17	756	True	0	False	True	
+ENST00000604348	TP53	-1	protein_coding	False	5	429	True	0	False	True	no stop codon at CDS end / internal stop

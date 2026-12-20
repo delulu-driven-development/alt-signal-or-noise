@@ -1,0 +1,19 @@
+{
+  "intercept": -8.315835389400059,
+  "slope_per_bp": 0.9966586423933482,
+  "features": [
+    "length",
+    "base",
+    "up_hp_dist",
+    "up_hp_len",
+    "up_run2",
+    "dn_run2",
+    "gc_10",
+    "up1",
+    "dn1",
+    "pilot_depth",
+    "pilot_share"
+  ],
+  "model": "depth",
+  "flow_order": "TACGTACGTCTGAGCATCGATCGATGTACAGC"
+}

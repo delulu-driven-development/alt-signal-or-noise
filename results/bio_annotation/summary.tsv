@@ -1,0 +1,63 @@
+section	metric	value
+annotation	source	Ensembl GRCh37 REST, gene set 2013-09
+annotation	assembly	GRCh37.p13
+units	unique loci	1393
+units	candidate lengths (locus x observed length incl. reference)	5106
+units	transcript-specific annotations (locus x transcript x candidate)	26934
+units	locus x transcript pairs	7410
+localisation	loci whose run matches hg19	1393
+localisation	loci inside >=1 Ensembl transcript	1393
+localisation	intergenic loci	0
+localisation	loci overlapping several genes	233
+localisation	loci whose context differs between transcripts	720
+localisation	loci with ambiguous 9-bp read flanks (existing pipeline flag)	360
+localisation	CHP2 gene label confirmed by Ensembl	1393
+genes	genes touched	61
+genes	transcripts touched	395
+cds	protein-coding transcripts rebuilt	279
+cds	rebuilt CDS identical to Ensembl	264
+cds	translated protein identical to Ensembl	264
+cds	5'-incomplete CDS (identical after Ensembl's N padding; not interpreted)	15
+cds	loci inside a CDS (any transcript)	952
+cds	loci inside the CDS of the panel gene's canonical transcript	947
+cds	loci inside the CDS of any gene's canonical transcript	947
+cds	share of loci inside a canonical CDS (any gene)	0.68
+context (canonical transcript)	cds	947
+context (canonical transcript)	intron	405
+context (canonical transcript)	3utr	22
+context (canonical transcript)	exon_intron	13
+context (canonical transcript)	5utr	3
+context (canonical transcript)	cds_boundary	3
+status (canonical transcript)	annotated	1272
+status (canonical transcript)	splice_caveat	105
+status (canonical transcript)	crosses_exon_boundary	13
+status (canonical transcript)	cds_boundary	3
+status	loci where the canonical consequence cannot be determined	16
+status	loci determined but next to a splice site (interpret with care)	105
+candidates: locus x canonical transcript x observed length change	frameshift_variant	2369
+candidates: locus x canonical transcript x observed length change	intron_variant	1176
+candidates: locus x canonical transcript x observed length change	intron_variant,splice_region_variant	236
+candidates: locus x canonical transcript x observed length change	3_prime_UTR_variant	76
+candidates: locus x canonical transcript x observed length change	frameshift_variant,splice_region_variant	68
+candidates: locus x canonical transcript x observed length change	non_coding_transcript_exon_variant	53
+candidates: locus x canonical transcript x observed length change	inframe_deletion	34
+candidates: locus x canonical transcript x observed length change	splice_acceptor_variant,splice_region_variant	27
+candidates: locus x canonical transcript x observed length change	inframe_insertion	20
+candidates: locus x canonical transcript x observed length change	5_prime_UTR_variant	11
+candidates: locus x canonical transcript x observed length change	not_determined	10
+candidates: locus x canonical transcript x observed length change	splice_donor_variant,splice_region_variant	6
+candidates: locus x canonical transcript x observed length change	stop_lost,frameshift_variant	4
+candidates: locus x canonical transcript x observed length change	stop_gained,inframe_deletion	2
+candidates: locus x canonical transcript x observed length change	intron_variant,splice_donor_variant,splice_region_variant	2
+candidates: locus x canonical transcript x observed length change	inframe_deletion,splice_region_variant	1
+reads	reads measured across all loci and samples (existing pipeline)	129256772
+uncertainty	loci where +-1 base gives a frameshift in a canonical CDS (any gene)	947
+uncertainty	loci whose plausible altered lengths (>=1% of reads) differ in consequence (canonical)	0
+uncertainty	loci whose observed altered lengths (any read) differ in consequence (canonical)	56
+vep	requested locus x length changes	6594
+vep	locus x length changes with a transcript comparison	3380
+vep	locus x length changes without a transcript comparison	3214
+vep	variant x transcript comparisons	17815
+vep	comparisons where we give a consequence	16581
+vep	agreement on headline consequence	0.9997
+runtime	seconds (with warm cache)	17.3

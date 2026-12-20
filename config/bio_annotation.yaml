@@ -1,0 +1,19 @@
+# Biological Consequence Annotation Layer (src/bio/annotation.py).
+# Separate from config.yaml on purpose: config.yaml is a make prerequisite of the main
+# analysis, so editing it would trigger a rerun. This layer only reads existing outputs.
+
+enabled: true                  # false (or `make all BIO=0`) skips the layer entirely
+reference: data/hg19.fasta     # same FASTA as the main analysis (inputs.reference)
+ensembl_server: https://grch37.rest.ensembl.org   # GRCh37.p13, genebuild 2013-09 (= Ensembl 75 / GENCODE 19)
+cache: results/bio_annotation/ensembl_cache.json # committed: reruns work offline
+out_dir: results/bio_annotation
+
+# Inputs produced by the existing pipeline (read only, never modified)
+regions: results/main_summary/regions.tsv          # 1393 complete loci
+alleles: results/main_summary/allele_classes.tsv   # observed length changes + existing classes
+
+# A candidate length counts as "plausible" when at least this share of all cohort reads
+# at the locus reports it (used only for the "divergent consequences" flag)
+plausible_min_read_share: 0.01
+
+vep_compare: true              # compare a representative set with Ensembl VEP (REST)

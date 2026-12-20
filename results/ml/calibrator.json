@@ -1,0 +1,6 @@
+{
+  "method": "linear",
+  "a": 0.007006995074459217,
+  "b": 0.9026958092939379,
+  "fitted_on": "out-of-fold locus predictions (cv_predictions.tsv, seeds 0-2)"
+}
