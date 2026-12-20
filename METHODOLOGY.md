@@ -1,17 +1,19 @@
-# Как интерпретировать результаты ALT
+# Interpreting the ALT analysis
 
-## От координат к рейтингу
+## From coordinates to ranks
 
-Используем hg19 и полуоткрытые интервалы BED с началом от нуля. Для каждого ампликона читаем также по одному соседнему основанию, чтобы выявить обрезанные серии. Порог ≥3 согласован с организаторами. Независимый поиск в `src/jury.py` сравнивает множество координат и оснований с каталогом, затем проверяет длину, сортировку и согласованность CSV, XLSX и TSV. Восемь фрагментов описаны в `results/main_summary/clipped_runs.tsv`.
+We use hg19 and zero-based, half-open BED intervals. One flanking base on each side of an amplicon identifies partial runs. The reported analysis uses the ALT-approved cutoff of ≥3 bases. Set `homopolymers.min_length` in `config/config.yaml` and run `make warmup` to rebuild the catalog. Changing the cutoff requires fresh downstream results. The published estimates and trained models describe the original cutoff.
 
-Единица наблюдения — файл × локус. Файлы не обязательно соответствуют разным людям. Среди 93 331 пар у 285 нет покрытия, у 2 830 глубина от 1 до 29, у 90 216 она ≥30. Различия длины считаем относительно hg19. Для рейтинга берём медиану долей отличий среди файлов с достаточной глубиной. Минимум десять таких файлов оставляют 1 370 локусов. Остальные 23 не получают отрицательную метку.
+An independent search in `src/jury.py` verifies coordinates, bases, lengths, sort order and agreement across CSV, XLSX and TSV. Eight partial runs appear in [clipped runs](results/main_summary/clipped_runs.tsv).
 
-## Что считать нестабильностью
+We count file–locus pairs. Files may represent repeated observations of one person. Among 93,331 pairs, 285 have no coverage, 2,830 have depth 1–29 and 90,216 reach depth 30. We measure length differences relative to hg19 and rank loci by the median non-reference fraction across adequately covered files. Requiring ten files leaves 1,370 ranked loci. The other 23 remain unranked.
 
-[Сводка определений](results/final/instability_definitions.tsv) разделяет 103 локуса с медианой ≥5% и 58 с устойчивой нестабильностью по категории. При исключении B340 остаются 102 по первому правилу, топ-10 сохраняется полностью. См. [67 исключений по одному файлу](results/final/loso.tsv). Повторы одного пациента могут оставаться в выборке.
+## Definitions of instability
 
-В ML используются опухолевые выравнивания, поэтому знаменатель равен 1 392. Положительная метка означает медиану отличий ≥5%. Среди серий длиной 3–5 это 58/1 354, среди более длинных 38/38. Ранжирование внутри одной панели не валидирует перенос. В [парном сравнении](results/final/paired_ap.tsv) целиком пересэмплируем ампликоны с возвращением, используя одинаковые веса для обеих моделей. Прогнозы фиксированы.
+The [definitions table](results/final/instability_definitions.tsv) distinguishes 103 loci with median ≥5% from 58 consistently unstable loci. Excluding B340 leaves 102 by the first rule and preserves the entire top ten. The [67 leave-one-out runs](results/final/loso.tsv) may retain other samples from the same patient.
 
-## От наблюдения к проверке
+ML uses tumor alignments for 1,392 loci. A median non-reference fraction ≥5% marks 58/1,354 short runs and 38/38 longer runs. Ranking within this panel cannot establish transferability. The [paired analysis](results/final/paired_ap.tsv) resamples whole amplicons with replacement and applies identical weights to both sets of fixed predictions.
 
-158 306 строк классификации относятся к вариантам в файлах. Один локус допускает несколько длин. B1 требует глубину ≥30, ≥5 альтернативных прочтений и VAF в [5%,70%] или ≥85%. Все пять итоговых положительных строк входят в 8 883 B1. Ещё 1 126 строк имеют неопределённый статус. Четыре соматоподобных и один герминальноподобный сигнал требуют подтверждения. Результаты моделирования зависят от сценария. Например, при внесённой доле 3% вызов получен в 315/5 040 испытаний ([таблица](results/main_summary/fn_metrics.tsv)). Чувствительность на пациентах неизвестна.
+## From observations to review
+
+The 158,306 classification records cover variant lengths within files. A locus may have several alternate lengths. B1 requires depth ≥30, ≥5 alternate reads and VAF of 5–70% or ≥85%. All five final positives appear among its 8,883 calls. Another 1,126 records remain unresolved. The four somatic candidates and one germline candidate need confirmation. With 3% injected VAF, [simulations](results/main_summary/fn_metrics.tsv) produced calls in 315/5,040 trials. Clinical sensitivity remains unknown.

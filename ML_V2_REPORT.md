@@ -1,26 +1,18 @@
-# ML v2 · Отчёт об автономном экспериментальном исследовании (`ML_V2_REPORT.md`)
+# ML v2 experimental report
 
-**Протокол:** 3 повтора × 5 групповых фолдов по `amplicon_id` на тех же 1 392 локусах (`noise_tumor >= 0.05`: 96 нестабильных всего, 58 на коротких 3–5 п.н.), признаки строго из референсной последовательности (без данных секвенирования при инференсе). Существующий модуль `src/ml/` и `results/ml/` сохранены без изменений как baseline (`E02_base_compact`).
+The 71 configurations share three repeats of five folds grouped by `amplicon_id`. Of 1,392 loci, 96 meet `noise_tumor >= 0.05`, including 58 short runs (3–5 bp). Inference uses reference sequence features only. E02 represents the compact baseline in this experiment.
 
----
+## 1. Findings
 
-## 1. Ключевые открытия экспериментальной серии (71 вариант, включая контрольные правила и ансамбли)
+Adding simulated flow features (`flow_index`, `flow_gap_before`, `flow_gap_after`, `prev_same_dist`, `next_same_dist`) and cumulative phasing (`up_phasing_bases`) to Compact9 raised short-run AP from 0.2339 to 0.2776 with LightGBM and 0.2779 with RBF SVR. Removing flow index and gap information in E41 versus E40 reduced short AP to 0.2071.
 
-1. **Признаки физики Ion Torrent (flowgram + CAFIE phasing):** добавление 5 симулированных flowgram-признаков (`flow_index`, `flow_gap_before`, `flow_gap_after`, `prev_same_dist`, `next_same_dist`) и кумулятивного phasing (`up_phasing_bases`) поверх `Compact9` дало прирост **Short AP с 0.2339 → 0.2776** (+0.0437) на LightGBM и **0.2779** (+0.0440) на SVR-RBF. Абляция (`E41` vs `E40`) показала в этом сравнении, что без `flow_index`/`flow_gap` прирост исчезает (Short AP падает до 0.2071).
-2. **SVR-RBF и модели на деревьях:** на 15 парсимоничных физических признаках с multi-task обучением (`tumor + blood` внутри тренировочных фолдов) `E61_svr_slim_mt` показала следующий результат: **ALL AP = 0.6523**, **SHORT AP = 0.2779**, **SHORT Hits@20 = 12.0/20 (60% Precision@20 — в 2.23× выше правила длины 5.4/20)**, **SHORT Hits@50 = 19.0/50**.
-3. **Почему 80+ признаков и бинарная классификация проиграли (задокументированные неудачи):**
-   - В Wave 1 (`E10`–`E20`) расширение до 80 признаков и `num_leaves=15` сопровождалось снижением качества на 210 ампликонах (ALL AP упал до 0.62–0.63).
-   - Прямая бинарная классификация (`E14`, `E20`) отбрасывает непрерывный сигнал в `logit(noise)` и обрушила Short AUC до 0.703.
-   - Переход с L1 на **L2** (`E21` vs `E02`) стабильно улучшил AP (+0.0135 Short AP), т.к. L1 игнорирует верхний хвост экстремальных артефактов.
-   - **Multi-task обучение (`tumor + blood` только в train-фолдах)** стабильно помогало моделям (кровь имеет в 2× более высокий сигнал тех же последовательностных артефактов), тогда как добавление exact-flank (`E16`) ухудшало результат из-за расхождения определений.
+E61 used 15 features with tumor and blood targets inside training folds. Its short-run precision at 20 reached 60% (12 hits versus 5.38 expected for length alone). At 50 reviews it found 19 positives.
 
----
+The first wave (E10–E20) expanded the feature set to 80 with 15 leaves. Overall AP fell to 0.62–0.63. Binary targets in E14 and E20 discarded variation in logit noise and short AUC fell to 0.703. L2 versus L1 in E21 and E02 improved short AP by 0.0135. Training with blood measurements helped in these experiments. Adding exact-flank targets in E16 hurt performance, possibly because the definitions differ.
 
-## 2. Сравнительная таблица ключевых моделей (Out-of-Fold, одинаковые условия)
+## 2. Out-of-fold comparisons
 
-[Журнал 71 варианта](results/ml_v2/experiment_log.tsv). Число попаданий при совпадениях на границе усреднено.
-
-| Модель | ALL AUC | ALL AP | ALL H@50 | SHORT AUC | SHORT AP | SHORT H@20 | SHORT H@50 | Δ Short AP к E02 |
+| Model | ALL AUC | ALL AP | ALL H@50 | SHORT AUC | SHORT AP | SHORT H@20 | SHORT H@50 | Δ Short AP vs E02 |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | `E00_H1_length` | 0.8340 | 0.5582 | 41.23 | 0.7252 | 0.1511 | 5.38 | 13.44 | -0.0828 |
 | `E02_base_compact` | 0.8485 | 0.6416 | 44 | 0.7493 | 0.2339 | 9 | 17 | +0.0000 |
@@ -31,18 +23,13 @@
 | `E78_stack5_nested` | 0.8434 | 0.6477 | 45 | 0.7408 | 0.2726 | 8 | 16 | +0.0387 |
 | `E82_ens3_svrslim_lgb_cb` | 0.8397 | 0.6478 | 44 | 0.7347 | 0.2650 | 10 | 17 | +0.0311 |
 
----
+## 3. Model selection
 
-## 3. Обоснование выбора финального решения
+E82 remains the equal-weight ensemble of SVR, LightGBM and CatBoost. Equal weights avoid fitting additional parameters. Variance reduction on new panels remains untested. E61 leads the three reference models in observed AP and short-run Hits@20.
 
-- **E82** сохранён как исходный ансамбль SVR, LightGBM и CatBoost с равными весами. Такой выбор не требует подгонки весов. Снижение дисперсии на других панелях не проверено. По наблюдаемому AP и короткому Hits@20 лидирует E61 среди трёх контрольных вариантов.
-- **Неопределённость (парный ампликон-кластерный бутстрап, 1 000 повторов, `results/ml_v2/final_significance.tsv`):**
-  - Против `H1_length`: `E61` даёт ΔAP `+0.094` (all) и `+0.127` (short, 95% CI `+0.058..+0.208`); `E82` даёт `+0.090` (all) и `+0.114` (short, 95% CI `+0.047..+0.197`).
-  - Против `E02_base_compact`: устойчивый точечный прирост по AP (+0.031..+0.044 на коротких) и Hits@20 (+1..+3), однако из-за малого числа коротких позитивов (58 на 210 ампликонах) 95% ДИ разницы пересекает ноль.
+In 1,000 paired amplicon bootstrap resamples (`results/ml_v2/final_significance.tsv`), E61 gained 0.094 AP overall and 0.127 on short runs versus length (short 95% CI 0.058–0.208). E82 gained 0.090 and 0.114 respectively (short CI 0.047–0.197). Against E02, short AP gains of 0.031–0.044 and one to three extra hits at 20 have intervals that include zero.
 
----
-
-## 4. Воспроизведение и артефакты
+## 4. Reproduction and outputs
 
 ```sh
 .venv/bin/python -m src.ml_v2.exp_wave1          # Baselines + Wave 1 (18 runs)
@@ -53,27 +40,18 @@
 .venv/bin/python -m src.ml_v2.predict_v2 --bed data/OncoPanel_Hotspot_210_Designed.bed -o results/ml_v2/panel_predictions_v2.tsv
 ```
 
-- Выполненный ноутбук: [notebooks/05_ml_v2_experiments.ipynb](notebooks/05_ml_v2_experiments.ipynb)
-- Визуализации для защиты: `results/ml_v2/figures/ML01_experiment_trajectory.png`, `ML02_pr_and_budget_curves.png`, `ML03_ablation_and_hits20.png`.
+See the [executed notebook](notebooks/05_ml_v2_experiments.ipynb), [experiment log](results/ml_v2/experiment_log.tsv) and [OOF verification](results/final/oof_check.tsv). The figure series in `results/ml_v2/figures/` covers the experiment trajectory, precision–recall and budget curves, and ablations with Hits@20.
 
----
+## 5. Limitations and paired comparison
 
-## 5. Честные ограничения
+Reusing folds across 71 configurations makes these comparisons exploratory. Intervals and nominal probabilities omit model selection and refitting. Use a new panel or nest the entire selection process to evaluate transfer. Only 58 short positives contribute to the target metric. The model prioritizes review and cannot certify a locus as stable.
 
-1. **Поиск среди 71 эксперимента.** Повторное использование фолдов делает сравнения исследовательскими. Интервалы и номинальные p не учитывают выбор модели. Для оценки переноса нужна внешняя панель или вложенная оценка всей процедуры выбора.
-2. **Зависимость от `flow_order`:** ключевой прирост дают симулированные flowgram-признаки для стандартного 32-flow порядка Ion S5/Chef (`TACGTACGTCTGAGCATCGATCGATGTACAGC`); при смене химии/порядка потоков его следует передавать явно из `@RG FO`.
-3. **Назначение модели:** модель эффективно приоритизирует верхушку списка (до **60% Precision@20** на коротких ранах), но не может сертифицировать локус как «гарантированно стабильный» без экспериментальной валидации.
+The [5,000 paired amplicon resamples](results/final/paired_ap.tsv) give E61 minus E82 AP differences of +0.00445 overall (95% CI −0.01957 to +0.02965) and +0.01291 for short runs (−0.05185 to +0.08275). Both intervals allow either model to lead. Among 20 short-run reviews, E61 finds 12, E82 finds 10 and E02 finds 9.
 
-## Парное сравнение E61 и E82
+## Split and statistical checks
 
-ΔAP E61 − E82 равна +0.00445 для всех локусов (95% ДИ −0.01957…+0.02965) и +0.01291 для коротких (−0.05185…+0.08275). Оба интервала совместимы с преимуществом любого из вариантов. Для экспериментального отбора 20 коротких локусов показываем E61 (12 попаданий), E82 (10) и E02 (9). Сравнение условно на фиксированных прогнозах.
+E78 splits by amplicon before training base models. Within each of 15 outer splits, three inner folds provide predictions for fitting five nonnegative weights summing to one. Outer outcomes never enter weight fitting. E61 and E82 use different procedures.
 
-[Пересчёт всех 71 вариантов](results/final/oof_check.tsv) · [5 000 парных выборок по ампликонам](results/final/paired_ap.tsv).
+The `p_*` columns in significance tables retain historical names. Values double the smaller bootstrap tail fraction around zero, counting ties. Each numerator and denominator receives one extra count. Values are capped at one, with a minimum of 2/1,001 for 1,000 repeats. These conditional summaries do not adjust for model search.
 
-## Проверка разделения и статистики
-
-В E78 внешнее разбиение по ампликонам выполняется раньше обучения базовых моделей. На каждом из 15 внешних разбиений три внутренних фолда дают прогнозы для подбора пяти неотрицательных весов с суммой 1. Внешние результаты не участвуют в обучении весов. E61 и E82 используют другой алгоритм.
-
-В таблицах `*significance*.tsv` имена `p_*` оставлены для совместимости. Значение — удвоенная меньшая доля бутстрап-разностей по одну сторону нуля, включая равенства. К обоим счётчикам и знаменателю прибавлена единица, результат ограничен единицей. При 1 000 повторах минимум равен 2/1 001. Это описание условной неопределённости. Для проверки гипотез с учётом поиска моделей этих величин недостаточно.
-
-После исправления E78 относительно контрольной версии b9c23da AP на всех локусах изменился с 0,6478 до 0,6477, короткий AP с 0,2718 до 0,2726, короткий Hits@20 с 9 до 8. Для остальных 70 вариантов показатели AP и Hits@20 совпадают с контрольными до точности журнала.
+After correcting E78 relative to b9c23da, overall AP changed from 0.6478 to 0.6477, short AP from 0.2718 to 0.2726 and short Hits@20 from 9 to 8. The other 70 configurations matched the recorded AP and Hits@20 at log precision.

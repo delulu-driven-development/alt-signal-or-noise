@@ -1,8 +1,8 @@
-## ALT · Проверка результатов
+## ALT · Reviewing the results
 
-[Офлайн-отчёт для жюри](results/ALT.html) · [20 графиков в PNG и SVG](results/exhibits/)
+[Offline jury report](results/ALT.html) · [20 charts in PNG and SVG](results/exhibits/)
 
-Начните с [выводов и десяти тезисов](RESULTS.md), [методологии](METHODOLOGY.md) и [проверки воспроизводимости](REPRODUCIBILITY.md). [Критерии жюри](SCORING_CHECKLIST.md) · [сравнение моделей](ML_V2_REPORT.md).
+Start with the [findings and ten takeaways](RESULTS.md), [methods](METHODOLOGY.md) and [reproduction guide](REPRODUCIBILITY.md). See the [scoring criteria](SCORING_CHECKLIST.md) and [model comparison](ML_V2_REPORT.md).
 
 # ALT — Signal or Noise? Homopolymer Artifacts in a Cancer Sequencing Panel
 

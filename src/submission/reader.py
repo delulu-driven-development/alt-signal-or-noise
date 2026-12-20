@@ -31,15 +31,15 @@ th{background:#f3f7f8}article>a{color:#00796f}
 
 def render():
     output = [
-        '<!doctype html><html lang="ru"><meta charset="utf-8">',
+        '<!doctype html><html lang="en"><meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width,initial-scale=1">',
         "<title>ALT · Signal or Noise?</title>",
         f"<style>{STYLE}</style>",
         '<header id="top"><p>ALT × KSE · Winter Omics Hackathon</p>',
-        "<h1>Где длина гомополимера требует проверки?</h1>",
-        "<p>Панель hg19 · Измерения, приоритеты проверки и границы интерпретации</p><nav>",
+        "<h1>Which homopolymer lengths warrant review?</h1>",
+        "<p>hg19 panel · Measurements, review priorities and limitations</p><nav>",
     ]
-    chapters = ["Каталог", "Прочтения", "Модель", "Выводы ALT", "Сравнение ML"]
+    chapters = ["Catalog", "Reads", "Model", "ALT findings", "ML comparison"]
     for i, title in enumerate(chapters, 1):
         output.append(f'<a href="#c{i}">0{i} {title}</a>')
     output.append("</nav></header><main>")
@@ -92,7 +92,7 @@ def render():
                 raise ValueError(f"Missing chart interpretation: {path}")
         if not count:
             raise ValueError(path)
-        output.append('<a href="#top">К содержанию ↑</a></article>')
+        output.append('<a href="#top">Contents ↑</a></article>')
     output.append("</main></html>")
     contents = "\n".join(output)
     if any(

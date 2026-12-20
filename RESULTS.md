@@ -1,132 +1,99 @@
-# ALT — Signal or Noise? Итоговый научный отчёт (`RESULTS.md`)
+# ALT — Signal or Noise? Study results
 
-**Хакатон:** Winter Omics Hackathon (KSE × ALT) · **Порог гомополимеров:** `length >= 3` (подтверждено организаторами)
-**Реестр чисел:** [KEY_NUMBERS.tsv](KEY_NUMBERS.tsv) (201 метрика, расчёт из `results/`) · **Итоговый ноутбук:** [notebooks/04_final_results.ipynb](notebooks/04_final_results.ipynb) · **Графики:** `results/final/figures/`
+Winter Omics Hackathon, KSE × ALT. The reported analysis includes complete runs of at least three bases. See the [metric registry](KEY_NUMBERS.tsv), [results notebook](notebooks/04_final_results.ipynb) and [figures](results/final/figures/).
 
----
+## 1. Counts and denominators
 
-## 1. Полная количественная картина (строгое разделение единиц анализа)
+| Unit | Count | Details |
+|---|---:|---|
+| FASTQ files | 67 | 38 tumor and 29 blood files, unpaired |
+| Reads | 24,936,275 | 19,744,915 tumor (median 515,189 per file) and 5,191,360 blood (median 162,175) |
+| Amplicons | 210 | All contain at least one complete run |
+| Complete runs | 1,393 | 50 genes. Counts for lengths 3, 4, 5, 6, 7, 8, 13 and 14 bp are 967, 295, 93, 23, 9, 4, 1 and 1. Eight partial runs appear separately in clipped_runs.tsv. |
+| File × locus pairs | 93,331 | 90,216 reach depth 30, 2,830 have depth 1–29 and 285 have no coverage |
+| Ranked loci | 1,370 (98.3%) | At least ten files with depth ≥30 |
+| Reliability categories | 1,393 | 1,248 stable, 58 consistently unstable, 40 quality-sensitive, 24 potentially unstable, 23 with insufficient coverage |
+| File × locus × alternate length | 158,306 | 79,429 insertions and 78,877 deletions. One-base differences account for 96.9%. The BED contains 3,713 distinct alleles. |
+| Testable records | 83,657 (52.8%) | Depth ≥100 and at least five alternate reads. 83,587 noise, 65 unresolved, one germline and four somatic candidates |
+| All classification records | 158,306 | 157,175 noise, 1,126 unresolved, one germline and four somatic candidates |
 
-| Единица анализа | Значение | Детализация / Знаменатель | Источник |
-|---|---:|---|---|
-| **Образцы (FASTQ)** | **67** | 38 tumor (`B3xx`), 29 blood (`VP_xxxx`), **непарные** | `results/main/samples.tsv` |
-| **Прочтения (FASTQ reads)** | **24 936 275** | tumor: 19 744 915 (мед. 515 189/обр.); blood: 5 191 360 (мед. 162 175/обр.) | `results/main/samples.tsv` |
-| **Участки панели (ампликоны)** | **210** | 100% (210/210) содержат ≥1 гомополимер и ≥1 ранжированный локус; все `Pool=1` | `OncoPanel_Hotspot_210_Designed.bed` |
-| **Уникальные гомополимеры (`length>=3`)** | **1 393** | Полные внутри ампликона (967/295/93/23/9/4/1/1 для длин 3–14); 8 обрезанных вынесены в `clipped_runs.tsv`; 50 генов | `results/warmup/homopolymers.tsv` |
-| **Наблюдения `sample × locus`** | **93 331** | 67 × 1 393 (100% сетки). **90 216 (96.7%)** прошли QC (`depth >= 30`); 3 115 (3.3%) исключены (из них 285 с `depth = 0`) | `results/main/samples.tsv` |
-| **Ранжированные локусы** | **1 370 / 1 393 (98.3%)** | ≥10 образцов с `depth >= 30`; 23 локуса = `insufficient_coverage` | `results/main/regions.tsv` |
-| **Категории надёжности локусов** | 1 248 / 58 / 40 / 24 / 23 | `stable` 1 248 (89.6%), `consistently_unstable` 58 (4.2%), `quality_sensitive` 40 (2.9%), `potentially_unstable` 24 (1.7%), `insufficient_coverage` 23 (1.7%) | `results/main/regions.tsv` |
-| **Записи `sample × locus × alt_length`** | **158 306** | 79 429 вставок (50.2%), 78 877 делеций (49.8%); 96.9% имеют `|delta|=1`; 3 713 уникальных аллелей (`hotspots.bed`) | `results/main/classification.tsv` |
-| **Тестируемые записи (`depth>=100, alt>=5`)** | **83 657 / 158 306 (52.8%)** | 83 587 `noise`, 65 `unresolved`, 1 `germline`, 4 `somatic` | `results/main/classification.tsv` |
-| **Итоговая классификация (все 158 306)** | **157 175 / 1 126 / 1 / 4** | `noise` 99.29%, `unresolved` 0.71% (включая все 887 записей с `depth<30`), `germline` 1 (PTEN A6 +1, blood), `somatic` 4 (все в B340, Low confidence) | `results/main/classification.tsv` |
+Sources include the [catalog](results/warmup/homopolymers.tsv), [regions](results/main/regions.tsv), [classification](results/main/classification.tsv) and [submission](results/submission/).
 
-**Независимая проверка воспроизводимости:** максимальное расхождение пересчитанной из `samples.tsv` медианы `nonref_fraction` с `regions.tsv` = **0.0** (`V00`).
+## 2. Findings and hypothesis checks
 
----
+### 2.1. Why short runs account for 58 of 96 ML positives
 
-## 2. Научные открытия и проверка гипотез
+The tumor alignment target uses a median non-reference fraction ≥5% across 1,392 eligible loci. The consistently unstable category uses a lower confidence bound above 5% among 1,370 ranked loci. Its 58 members include 22 short and 36 long runs. The two counts of 58 refer to different sets.
 
-### 2.1. Парадокс «58 из 96 нестабильных — короткие гомополимеры (3–5 п.н.)»
-- **Определения нестабильности не взаимозаменяемы:** в ML-таргете (`tumor median >= 5%`, n=1 392) нестабильны **96** локусов (58 коротких, 38 длинных ≥6 п.н.); в категории `consistently_unstable` (нижняя граница ДИ > 5%, n=1 370) — **58** локусов (22 коротких, 36 длинных).
-- **Объяснение базовой распространённостью:** короткие гомополимеры (3–5 п.н.) составляют **97.3% панели (1 354/1 392)**. Если бы риск не зависел от длины, ожидалось бы **93.4** коротких нестабильных локуса вместо 58.
-- **Условный риск резко растёт с длиной:** `P(unstable | length)` = **2.2%** (21/966) при 3 п.н., **4.1%** (12/295) при 4 п.н., **26.9%** (25/93) при 5 п.н., **100%** (38/38) при ≥6 п.н. Risk Ratio (≥6 vs 3–5 п.н.) = **23.3×** (Fisher `p = 2.4e-48`).
-- **Эффект основания на коротких ранах:** логистическая регрессия с поправкой на длину показывает повышенный риск для **G-ранов** (`OR = 3.97`, 95% CI 1.69–9.35, `p = 0.002` vs A).
+Short runs comprise 1,354/1,392 loci (97.3%). Equal risk would predict 93.4 short positives. We observed 58/1,354 versus 38/38 for runs ≥6 bp, a long-to-short risk ratio of 23.3 (p=2.4e−48). Among short runs, length-adjusted odds for G versus A were 3.97 (95% CI 1.69–9.35, p=0.002). The regression does not adjust for within-amplicon correlation.
 
-### 2.2. Асимметрия направлений прочтений (Strand Asymmetry)
-- Среди 1 358 оцениваемых локусов **47 (3.5%)** имеют статистически значимый разрыв между цепями ≥10 п.п. (парный Wilcoxon, BH `q < 0.01`), **25 (1.8%)** — ≥20 п.п.
-- В **топ-10** самых нестабильных локусов **5–6** имеют разрыв цепей >20 п.п. (например, `ERBB4 T3`: fwd 82.9% vs rev 0.6%; `PDGFRA G4`: fwd 1.0% vs rev 84.1%; `FLT3 G3`: fwd 0.4% vs rev 65.7%).
-- При этом для коротких (3–4 п.н.) нестабильных локусов асимметрия цепей — **главный механизм**: если требовать нестабильность на *обеих* цепях (`min(fwd, rev) >= 5%`), число нестабильных локусов падает, а ранжирование сдвигается.
+### 2.2. Strand asymmetry
 
-### 2.3. Анализ Q20: разделение фильтрации и потери покрытия
-- Строгий фильтр Q20 (все основания рана ≥ Q20) сохраняет **99.2%** пар при 3 п.н. и **97.1%** при 4 п.н., но падает до **56.3%** при 5 п.н., **0.4%** при 6 п.н. и **0.0%** при ≥7 п.н.
-- На локусах, где проверка возможна (1 305/1 393, все ≤5 п.н.), снижение шума обусловлено именно **фильтрацией качества** (−0.55 п.п. при 3 п.н., −1.51 п.п. при 4 п.н., −2.42 п.п. при 5 п.н.), а эффект отбора образцов близок к нулю (0.00 / 0.00 / −0.25 п.п.).
-- **Практический вывод для ALT:** Q20-фильтр отлично чистит короткие раны (3–5 п.н., 40 локусов `quality_sensitive`), но **неприменим** для длинных ранов (≥6 п.н.) из-за полной потери покрытия.
+Of 1,358 evaluable loci, 47 showed gaps ≥10 percentage points and 25 reached 20 points. The analysis uses paired Wilcoxon tests with Benjamini–Hochberg correction. Five or six top-ten loci show strong directional effects, depending on the rule. ERBB4 T3 had 82.9% forward and 0.6% reverse differences. Check orientation and primer context before attributing these patterns to run length alone.
 
-### 2.4. Вставки против делеций
-- По числу ридов (`depth >= 30`, `|delta|=1`) делеции доминируют: **1 525 011** ридов с `delta=-1` против **898 852** с `delta=+1` (**1.70×**; tumor 1.77×, blood 1.57×).
-- По локусам зависимость от длины меняет знак: при 3 п.н. вставки чуть чаще (делеции > вставок в 41.4% локусов, −0.07 п.п.), при 5 п.н. делеции доминируют (64.8%, +0.73 п.п., BH `q = 0.024`), при 6–14 п.н. — подавляющее преобладание делеций (до +91 п.п.).
+### 2.3. Q20 filtering and loss of coverage
 
-### 2.5. Систематический батч-эффект: кровь в 1.5–2.4× шумнее опухоли
-- На 1 346 локусах, измеримых в обеих тканях, медианный шум в крови выше, чем в опухоли, в **>91% локусов** (3 п.н.: 1.03% vs 0.43%, **2.41×**; 4 п.н.: 2.63% vs 1.31%, **2.00×**; 5 п.н.: 6.32% vs 3.67%, **1.72×**; 6 п.н.: 13.41% vs 9.02%, **1.49×**).
-- **Значение:** общий (неразделённый по ткани) фон приводит к систематическим ложным срабатываниям в крови и потере чувствительности в опухоли.
+Requiring Q20 throughout the run retained 99.2%, 97.1%, 56.3%, 0.4% and 0% of pairs at lengths 3 through 7 bp. Only 1,305 loci supported comparison, all ≤5 bp. Filtering changed the median by −0.55, −1.51 and −2.42 percentage points at 3, 4 and 5 bp. Sample selection contributed 0.00, 0.00 and −0.25 points. No long run retained adequate coverage for this comparison.
 
-### 2.6. Аномальный образец B340
-- B340 имеет **67 выбросных локусов из 1 254 (5.34%)** при медиане когорты 0.0% и занимает **1-е место из 38 опухолей** по доле коротких (3–4 п.н.) локусов с превышением >3 п.п. над опухолевым фоном (**6.31%**, `z = 25.4` vs остальные опухоли).
-- **Вклад:** на B340 приходятся **все 4 (100%)** `somatic`-вызова. При исключении B340 ранжирование локусов практически не меняется (Spearman = **0.9995**, топ-10 = 10/10, Jaccard нестабильных = 0.990), но число `somatic`-вызовов падает с 4 до **0**.
+### 2.4. Insertions and deletions
 
----
+Across reads, one-base deletions exceeded insertions by 1.70× (1.53 million versus 0.90 million). Ratios were 1.77 in tumor and 1.57 in blood. At 3 bp, deletions exceeded insertions at 41.4% of loci. At 5 bp this rose to 64.8% (q=0.024). Estimate insertion and deletion backgrounds separately.
 
-## 3. Доказательство ценности классификации (vs Baseline-правила)
+### 2.5. Tissue and batch effects
 
-Сравнение на всех 158 306 записях (без утверждений о real-data accuracy, т.к. нет истинной разметки):
+Blood had higher median non-reference fractions at over 91% of 1,346 comparable loci. Blood versus tumor medians were 1.03% versus 0.43% at 3 bp, 2.63% versus 1.31% at 4 bp, 6.32% versus 3.67% at 5 bp and 13.41% versus 9.02% at 6 bp. Library preparation or sequencing batch may explain the difference.
 
-| Метод | Вызовы (germline + somatic) | Изменено решений vs Pipeline | Сокращение ручной проверки |
+### 2.6. B340
+
+B340 ranked first among 38 tumors with 67/1,254 outlier loci (5.34%, cohort median 0%, z=25.4). All four somatic candidates come from this file. Excluding it preserves the top ten with Spearman 0.9995. The cluster cannot establish MSI or confirm mutations. See [candidate evidence](results/submission/candidate_evidence.tsv).
+
+## 3. Classification against baseline rules
+
+| Rule | Positive calls (germline / somatic) | Decisions differing from pipeline | Call reduction vs B1 |
 |---|---:|---:|---:|
-| **B1: Naive VAF** (`depth>=30, alt>=5, VAF 5–70% или ≥85%`) | **8 883** (579 germ / 8 304 som) | 9 083 (5.74%) | — |
-| **B2: VAF + баланс цепей** (`depth>=100, ratio<=3×`) | **2 023** (82 / 1 941) | 2 252 (1.42%) | −77.2% vs B1 |
-| **B3: + фильтр распространённости** (`prev<=20%`) | **185** (2 / 183) | 417 (0.26%) | −97.9% vs B1 |
-| **B4: + превышение над фоном ≥3 п.п.** | **193** (46 / 147) | 422 (0.27%) | −97.8% vs B1 |
-| **Pipeline (калиброванная Beta-Binomial + BH + цепи)** | **5** (1 / 4) + 1 126 unresolved | 0 | **−99.94% vs B1 (1 777×)**; **−97.4% vs B4 (39×)** |
+| B1, depth ≥30, ≥5 alternate reads, VAF 5–70% or ≥85% | 8,883 (579 / 8,304) | 9,083 | — |
+| B2, depth ≥100 and strand ratio ≤3 | 2,023 (82 / 1,941) | 2,252 | 77.2% |
+| B3, prevalence ≤20% | 185 (2 / 183) | 417 | 97.9% |
+| B4, excess ≥3 percentage points above background | 193 (46 / 147) | 422 | 97.8% |
+| Calibrated beta-binomial, BH and strand checks | 5 (1 / 4) | 0 | 99.94% |
 
-- **Калибровка на нулевых симуляциях (1 290 блоков = 3 сценария × 430):** наивный plug-in фон даёт **255/1 290** блоков с ложными BH-попаданиями (19.8%); калиброванный эмпирико-байесовский фон снижает их до **29/1 290 (2.2%)** (**8.8× меньше**, близко к оракулу с известными параметрами: 10/1 290).
-- **Синтетический FN-бенчмарк (`fn_metrics.tsv`):** при VAF 5% сохраняется на проверку 30.6% сигналов, при 10% — 55.9%, при 20% — 71.5%, при ложноположительном уровне 0.28%.
+B3 and B4 are alternative rules. The pipeline retains 1,126 unresolved records. Call reduction measures review workload. Independent labels would be needed to estimate real accuracy.
 
----
+In null simulations, blocks with BH hits fell from 255/1,290 to 29/1,290 after calibration, versus 10/1,290 with known parameters. In the synthetic sensitivity benchmark, review retention at 5%, 10% and 20% VAF reached 30.6%, 55.9% and 71.5%. The simulated false call rate was 0.28%.
 
-## 4. Единый ML-бенчмарк (Out-of-Fold, GroupKFold по ампликону)
+## 4. Out-of-fold ML benchmark grouped by amplicon
 
-Утечка данных проверена: разбиение строго по `amplicon_id` (обе цепи и все локусы ампликона в одном фолде); признаки — только из последовательности (без глубины/качества секвенирования), применимо к новым панелям.
-
-| Выборка | Модель | ROC-AUC (95% CI) | AP (95% CI) | Hits@20 | Hits@50 (Lift@50) | Hits@100 | Доля панели для 50% / 80% recall |
+| Subset | Model | ROC AUC | AP | Hits@20 | Hits@50 (lift) | Hits@100 | Panel share for 50% / 80% recall |
 |---|---|---:|---:|---:|---:|---:|---:|
-| **Все 1 392** (96 нестаб.) | `H1_length` (только длина) | 0.834 | 0.558 | 20.0 | 41.2 (12.0×) | 54.7 | 5.4% / 36.6% |
-| | `H3_length_base` (длина + G/T) | 0.863 | 0.619 | 20.0 | 41.8 (12.1×) | 57.4 | 4.9% / 34.3% |
+| **All 1 392** (96 unstable) | `H1_length` (length only) | 0.834 | 0.558 | 20.0 | 41.2 (12.0×) | 54.7 | 5.4% / 36.6% |
+| | `H3_length_base` (length + G/T) | 0.863 | 0.619 | 20.0 | 41.8 (12.1×) | 57.4 | 4.9% / 34.3% |
 | | **`ML_compact`** | **0.849** | **0.642** | **20.0** | **44.0 (12.8×)** | **58.0** | **4.6% / 37.6%** |
-| | `ML_tuned` | 0.851 | 0.646 | 20.0 | 45.0 (13.1×) | 59.0 | 4.0% / 35.3% |
-| **Короткие 3–5 п.н.** (1 354, 58 нестаб.) | `H1_length` | 0.725 | 0.151 | 5.4 | 13.4 (6.3×) | 25.3 | 14.1% / 60.6% |
+| **Short 3–5 bp** (1 354, 58 unstable) | `H1_length` | 0.725 | 0.151 | 5.4 | 13.4 (6.3×) | 25.3 | 14.1% / 60.6% |
 | | `H3_length_base` | 0.773 | 0.197 | 6.3 | 16.6 (7.8×) | 26.1 | 8.8% / 49.3% |
 | | **`ML_compact`** | **0.749** | **0.234** | **9.0** | **17.0 (7.9×)** | **25.0** | **16.5% / 54.4%** |
 
-- **Неопределённость (`ML_compact` vs `H1_length`, парный бутстрап по ампликонам):**
-  - Все локусы: `ΔAP = +0.083` (95% CI +0.055..+0.117); `ΔAUC = +0.015`.
-  - Короткие 3–5 п.н.: `ΔAP = +0.083` (95% CI +0.024..+0.173); `Hits@20`: **9.0 vs 5.4** (+67% находок в топ-20).
-- **Вывод:** ML улучшает приоритизацию **верхушки списка (AP, top-20/top-50)**, особенно на коротких ранах, но **не решает хвост** (для 80% recall на коротких ранах всё равно нужно проверять ~50–54% панели) и не может сертифицировать локус как «безопасный».
+The compact model gains about 0.083 AP over length alone. At 100 short-run reviews the methods perform similarly. For the 71 additional configurations, paired intervals and model selection caveats, see [ML v2](ML_V2_REPORT.md).
 
----
+## 5. Robustness and sensitivity
 
-## 5. Устойчивость результатов (Robustness & Sensitivity)
+- Across 67 leave-one-out runs, minimum Spearman rounded to 0.999 and minimum Jaccard to 0.990. All ten leaders remained.
+- Excluding flagged samples or possible replicates gave Spearman 0.999, Jaccard 0.981 and 10/10 overlap.
+- Across 300 stratified half-samples, median Spearman was 0.989, Jaccard 0.962 and top-ten overlap 10/10.
+- Blood alone yielded 219 unstable loci versus 87 for tumor alone (Jaccard 0.435). Q20 left 13 and insertions alone yielded 18. Thresholds of 2%, 3%, 5%, 10% and 20% selected 280, 189, 103, 44 and 21 loci while preserving the top ten.
 
-Полная таблица: `results/final/robustness_table.tsv`.
-- **Удаление любого одного образца (67 LOSO-прогонов):** min Spearman = **0.999**, min Jaccard нестабильных = **0.990**, топ-10 = **10/10**.
-- **Исключение всех 4 QC-образцов / дублей (`B351_26`, `B355`):** Spearman = **0.999**, Jaccard = **0.981**, топ-10 = **10/10**.
-- **Случайная половина выборки (300 стратифицированных прогонов):** медианный Spearman = **0.989**, Jaccard = **0.962**, топ-10 = **10/10**.
-- **Что реально меняет картину:** (1) ткань — blood-only даёт 219 нестабильных vs 87 в tumor-only (Jaccard 0.435); (2) определение — Q20 оставляет 13 нестабильных (теряются длинные раны), insertions-only — 18; (3) порог 2%/3%/5%/10%/20% меняет число нестабильных (280/189/103/44/21), но **не меняет ранг** (топ-10 = 10/10).
+## 6. Ten takeaways for ALT
 
----
+1. Review volume fell 1,777-fold. Null blocks with hits fell 8.8-fold.
+2. Estimate tissue-specific backgrounds to account for possible batch effects.
+3. Review all long runs and include short runs in screening.
+4. Check strand agreement at the highest-ranked loci.
+5. Interpret Q20 only where enough reads remain.
+6. Use average precision and hits at the actual review budget to choose a model.
+7. Investigate B340 before interpreting candidate origins.
+8. Model deletions and insertions separately.
+9. The highest-ranked loci remain stable across sample exclusions.
+10. All 210 amplicons are represented. The [reproduction guide](REPRODUCIBILITY.md) explains how to verify the tables.
 
-## 6. TOP-10 результатов для защиты перед жюри ALT
+## 7. Scoring criteria
 
-| # | Формулировка для слайда | Число | Сравнение с baseline | Практическая ценность для ALT | График | Критика → Ответ |
-|---:|---|---|---|---|---|---|
-| 1 | Число положительных вызовов уменьшается в **1 777×** и ложные BH-блоки в **8.8×** | 8 883 → 5 вызовов; 255 → 29 ложных блоков | Naive VAF (8 883), VAF+strand (2 023), plug-in BB (255) | На 99.94% меньше вызовов. Чувствительность неизвестна, остаётся 1 126 неопределённых (`unresolved`) | `F04_classification_baselines.png` | *Нет ground truth!* → Мы не заявляем accuracy на реальных данных; разделяем сокращение нагрузки (реальные) и FPR/sensitivity (симуляции). |
-| 2 | Кровь в **1.5–2.4×** шумнее опухоли на **>91%** локусов | 2.41× (3 п.н.), 2.00× (4 п.н.), 1.72× (5 п.н.) | Общий фон по когорте | Обязательно строить фон раздельно по типу образца/запуску | `F06_blood_vs_tumor.png` | *Может, это биология?* → На 91%+ всех 3-меров это системный run/batch-эффект, не биология. |
-| 3 | **100% (38/38)** гомополимеров ≥6 п.н. нестабильны, но **60% (58/96)** всех нестабильных — короткие (3–5 п.н.) | Risk Ratio 23.3× (`p=2.4e-48`); 58/96 коротких | Наивное правило «фильтровать только ≥6 п.н.» пропускает 60% проблемных мест | При дизайне панелей нельзя игнорировать 3–5-меры, особенно G-раны (`OR=3.97`) | `F01_length_risk.png` | *Это просто из-за того, что коротких 97%!* → Именно это мы и показали: условный риск 2–27%, но объём делает их главным источником сюрпризов. |
-| 4 | Половина топ-10 нестабильных локусов — **однонаправленные артефакты**, а не проскальзывание длины | 47 локусов ≥10 п.п., 25 ≥20 п.п.; ERBB4 T3: 82.9% vs 0.6% | Ранг только по суммарному non-ref | Разные причины требуют разных решений в дизайне (перенос праймера/ампликона vs запрет длины) | `F03_strand_q20_indel.png` | *Почему не выкинуть одну цепь?* → В нашем пайплайне strand-balance уже отсекает 77% наивных вызовов. |
-| 5 | Q20-фильтр чистит короткие раны, но **обнуляет покрытие** на длинных (≥6 п.н.) | 99.2% (3 п.н.) → 56.3% (5 п.н.) → 0.4% (6 п.н.) → 0% (≥7 п.н.) | Глобальный Q20-фильтр | Нельзя применять жёсткий Q20 к ранам ≥6 п.н. — это создаст слепую зону | `F03_strand_q20_indel.png` | *Это выборка или фильтрация?* → Мы разложили оба эффекта: на 3–5 п.н. это чистая фильтрация (selection ≈ 0). |
-| 6 | Внутри панели ML улучшает приоритизацию по AP (**+0.083**) и в топ-20 коротких ранов (**9 vs 5.4**) | AP 0.642 vs 0.558 (all); 0.234 vs 0.151 (short) | `H1_length`, `H3_length_base` | При бюджете проверки 50 локусов ML находит 44/96 нестабильных (Lift 12.8× vs random) | `F05_ml_budget_curves.png` | *Прирост скромный!* → Да, мы честно показываем потолок: ML — инструмент приоритизации верхушки, не сертификации безопасности. |
-| 7 | Один образец (**B340**) даёт 100% `somatic`-кандидатов, но не влияет на ранжирование панели | 67/1 254 выбросов (`z=25.4`); Spearman без B340 = 0.9995 | Анализ без sample-level QC | Sample-level QC обязателен: 4 кандидата B340 помечены Low confidence, не выданы за подтверждённую соматику | `F02_robustness_b340.png` | *Это MSI?* → Гипотеза, но без парной нормали и валидации мы не объявляем MSI. |
-| 8 | Делеции доминируют над вставками в **1.70×** по ридам, а по локусам перелом происходит на 5 п.н. | 1.53M `−1` vs 0.90M `+1`; 65–100% локусов при ≥5 п.н. | Симметричная модель ошибок | Ожидаемый фон для `−1` и `+1` нужно оценивать отдельно (что и делает наш пайплайн) | `F03_strand_q20_indel.png` | *Зависит ли от ткани?* → Устойчиво в обеих: tumor 1.77×, blood 1.57×. |
-| 9 | Ранжирование панели экстремально устойчиво к составу выборки | LOSO min Spearman 0.999; половина выборки 0.989; топ-10 10/10 | Один фиксированный сплит | Каталог проблемных зон панели надёжен и не зависит от выбросных образцов | `F02_robustness_b340.png` | *А повторы B351/B355?* → Проверено: исключение дублей даёт Spearman 0.999, Jaccard 0.981. |
-| 10 | 100% покрытие всех 210 ампликонов + воспроизводимый пайплайн для анализа готовых таблиц | 210/210 ампликонов, 1 393 локуса, проверены три формата каталога | Ручные скрипты | Для пилотной проверки в ALT; все числа трассируются к `KEY_NUMBERS.tsv` | `04_final_results.ipynb` | *Долго считать с нуля?* → Все агрегаты закэшированы; `04_final_results.ipynb` воспроизводится за секунды. |
-
----
-
-## 7. Соответствие официальным критериям оценивания
-
-| Критерий | Вес | Как закрыто в нашем решении |
-|---|---:|---|
-| **Correctness and completeness** | 35% | 1 393 полных гомополимера (`length>=3`, проверено независимым пересчётом), 8 обрезанных отдельно; 210/210 ампликонов; `hotspots.bed` в формате ALT; автотесты в tests/. |
-| **Biological soundness** | 25% | Разделение детекции и происхождения; раздельный фон по ткани; честная обработка отсутствия парных нормалей (`unresolved` для `FLT3 T3 -1` в B345, Low confidence для B340); сравнение с gnomAD/dbSNP. |
-| **Cohort statistics and ranking** | 15% | Медиана, бутстрап-ДИ, 5 категорий надёжности, разложение на длину / асимметрию цепей / Q20, полная матрица устойчивости (LOSO, subsampling, пороги). |
-| **Machine Learning** | 15% | Признаки только из последовательности (для новых панелей), GroupKFold по ампликону, единый бенчмарк с baseline-эвристиками, бутстрап-значимость и бюджетные кривые. |
-| **Presentation and reproducibility** | 10% | `04_final_results.ipynb`, `RESULTS.md`, `KEY_NUMBERS.tsv`, `CLAIMS_AND_EVIDENCE.md`, `LIMITATIONS.md`, `JURY_QA.md`, 6 публикационных графиков в `results/final/figures/`. |
+The [jury guide](SCORING_CHECKLIST.md) maps all five criteria to outputs. Consult [claims and evidence](CLAIMS_AND_EVIDENCE.md), [limitations](LIMITATIONS.md) and [jury questions](JURY_QA.md) for supporting checks.

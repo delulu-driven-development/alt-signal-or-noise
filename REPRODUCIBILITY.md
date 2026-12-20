@@ -1,10 +1,10 @@
-# Как воспроизвести анализ
+# Reproducing the ALT analysis
 
-Для просмотра откройте [ALT.html](results/ALT.html) в браузере. Все графики и таблицы встроены. Обзорный архив предназначен для чтения. Для вычислений нужна полная авторизованная копия приватного репозитория.
+Open [ALT.html](results/ALT.html) locally for the embedded figures and tables. The review archive supports inspection. Computation requires an authorized checkout of the private repository with symbolic links enabled.
 
-## Подготовка
+## Setup
 
-Проверочная среда — macOS, Python 3.13.18, 16 ГБ оперативной памяти. Перечень установленных версий приведён в [environment-jury.txt](environment-jury.txt). Для выравнивания используется разделяемый индекс hg19 около 8 ГБ, поэтому нужен Unix с поддержкой fork. Команды запускаются в корне проекта. Используйте только доверенные модели joblib.
+Reference environment: macOS, Python 3.13.18 and 16 GB RAM. See [installed versions](environment-jury.txt). Alignment shares an approximately 8 GB hg19 index and requires Unix fork support. Run from the project root. Load only trusted joblib files.
 
 ```sh
 git lfs pull
@@ -13,33 +13,27 @@ python3.13 -m venv .venv
 test -s data/hg19.fasta || gzip -dk data/hg19.fasta.gz
 ```
 
-## Проверка готовых результатов
+## Check existing outputs
 
-```sh
-make jury-check
-```
+Run `make jury-check` to run tests, compare the catalog against hg19 and across three formats, check observation coverage, recompute prediction metrics and compare the metric registry with its root alias. This refreshes oof_check.tsv. Append `PY=python` to Make commands in an active environment.
 
-Цель выполняет тесты, проверяет каталог по hg19 и согласованность трёх форматов, сетку наблюдений, метрики для всех наборов прогнозов и обе копии реестра. Обновляется производная таблица oof_check.tsv. Если используется уже активное окружение, добавьте `PY=python` к командам Make.
+The root registry, null calibration view, three summary exports and five submission paths use relative symlinks. Keep the checkout intact. Use the review ZIP for standalone copies.
 
-## Пересчёт из FASTQ
+## Recount from FASTQ
 
-```sh
-make recount
-```
+Run `make recount` in a separate fresh checkout. Existing BAMs stop the target before overwriting. It repeats exact counting, builds the alignment index and sorted BAMs, then runs validation, simulations, baseline training, nested validation, calibration, five ML v2 waves and report generation. Missing population or annotation caches may require network access. Avoid parallel Make jobs.
 
-Запускайте в отдельной свежей копии. При наличии BAM цель остановится до перезаписи результатов. Точный подсчёт начинается заново. Для выравнивания строится индекс, затем для каждого файла создаётся отсортированный BAM и индекс BAI. По этим измерениям выполняются проверки, симуляции, обучение, вложенная валидация, калибровка, пять серий ML v2 и генерация отчётов. Популяционные частоты и аннотации используются из сохранённых снимков. Сеть может потребоваться при отсутствии кеша. Не запускайте этапы через make -j.
+Use `make ml-v2` after baseline training, `make release` with existing measurements and predictions, or `make jury-notebooks` for five fresh kernels. Evaluation uses held-out predictions.
 
-Отдельно можно выполнить `make ml-v2` после обучения базовой модели, `make release` для сборки документов по готовым измерениям и прогнозам или `make jury-notebooks` для пяти чистых ядер. Прогнозы при проверке качества берутся из OOF, а не из модели, обученной на всей панели.
+## Comparing runs
 
-## Как сравнивать повторы
+Compare table contents, IDs and metrics. Runtime, Excel and notebook metadata, model serialization and internal SVG IDs can differ. The review bundle is `results/ALT_review.zip`. ALT tables are in `results/submission/`. Keep raw data and sample-level records private.
 
-Сравнивайте содержимое таблиц, идентификаторы и метрики. Время запуска, метаданные Excel и Jupyter, сериализация моделей и служебные идентификаторы SVG могут меняться. Упаковка находится в `results/ALT_review.zip`, полный набор для ALT — в `results/submission/`. Не публикуйте персональные строки и сырые данные за пределами согласованного приватного доступа.
+## Recorded FASTQ run
 
-## Контрольный прогон от FASTQ
+The reference was local commit b9c23da, based on team version 3cf00c7. The original run performed exact counting and alignment in parallel, then BAM review, simulations, baseline training, calibration, nested validation and ML v2 with fresh experiment outputs. The recount target orders these steps sequentially.
 
-База сравнения — локальный коммит b9c23da, исходная версия команды — 3cf00c7. Счётчик точных флангов и новое выравнивание запущены параллельно. Далее выполнены проверка по BAM, симуляции, обучение исходной модели, калибровка, вложенная проверка и ML v2 в пустом каталоге результатов этой серии. Цель `recount` объединяет те же этапы для последовательного воспроизведения.
-
-- Из 24 936 275 прочтений выровнено 24 570 189. Все 67 BAM построены заново.
-- Основные TSV подсчёта, классификации и выравнивания совпали с контрольными. В обеих книгах Excel отличались только метаданные docProps/core.xml.
-- Для исходной модели различия в дополнительных прогнозах short_oof.tsv не превышают 1,2 × 10⁻¹⁶. У 68 из 71 вариантов ML v2 прогнозы совпали побайтно. В E54 и E55 отличие меньше 6 × 10⁻¹⁷. В E78 исправлена процедура оценки, изменения разобраны в [отчёте](ML_V2_REPORT.md).
-- Симуляции null_calibration и fn_metrics воспроизведены. Клиническая валидация в этот прогон не входит.
+- All 67 BAMs were rebuilt. Of 24,936,275 reads, 24,570,189 aligned.
+- Core count, classification and alignment TSVs matched. Only docProps/core.xml metadata differed in the two Excel workbooks.
+- Baseline short_oof.tsv predictions differed by at most 1.2 × 10⁻¹⁶. Of 71 ML v2 configurations, 68 matched byte for byte. Differences in E54 and E55 were below 6 × 10⁻¹⁷. See the [E78 correction](ML_V2_REPORT.md).
+- Both null_calibration and fn_metrics simulations reproduced. This run did not include clinical validation.

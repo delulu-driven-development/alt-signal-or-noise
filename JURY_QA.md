@@ -1,29 +1,37 @@
-# Вопросы жюри и аргументированные ответы (`JURY_QA.md`)
+# Questions from the jury
 
-### 1. «Почему у вас всего 1 germline и 4 somatic на 158 306 записей? Не слишком ли жёсткий фильтр?»
-**Ответ:** Во-первых, 158 306 — это не варианты, а все записи `sample × locus × alt_length` с ≥1 ридом (включая единичные ошибки); тестируемых записей (`depth >= 100, alt >= 5`) — 83 657. Во-вторых, на реальной таргетной панели из 210 ампликонов истинные индели *внутри гомополимеров* редки, а почти весь объём — артефакты Ion Torrent. На синтетическом бенчмарке (`fn_metrics.tsv`) при VAF 10% наша модель сохраняет 55.9% сигналов (при VAF 20% — 71.5%) при FPR 0.28%. А наивный VAF-порог даёт **8 883** ложных алертов — наша модель снижает нагрузку в 1 777×.
+### 1. Why only one germline and four somatic candidates among 158,306 records? Is filtering too strict?
 
-### 2. «Почему классический гетерозиготный сигнал `FLT3 T3 -1` в опухоли B345 (VAF 42%, Q20-VAF 43%, обе цепи сбалансированы) попал в `unresolved`?»
-**Ответ:** Именно потому, что это **биологически честное решение** при отсутствии парной нормали. VAF 42% в опухоли совместим и с гетерозиготным germline-полиморфизмом, и с клональной соматической мутацией при высокой чистоте опухоли. Мы не угадываем происхождение без доказательств: сигнал детектирован с `High` signal confidence, но его происхождение (`origin`) честно помечено `unresolved` до появления парной крови.
+Each record is a file, locus and alternate length with at least one supporting read. Only 83,657 reach depth 100 with five alternate reads. The naive VAF rule flags 8,883 records, about 1,777 times the final count. Without independent labels, the number of real false positives is unknown. In the synthetic benchmark, retention reached 55.9% at 10% VAF and 71.5% at 20%, with a false call rate of 0.28%.
 
-### 3. «Все 4 `somatic`-вызова в одном образце B340. Это MSI или брак образца?»
-**Ответ:** B340 — экстремальный выброс (67/1 254 выбросных локусов, `z = 25.4` среди опухолей), и у 2 из 4 кандидатов (`IDH2`, `MET`) нет поддержки на Q20-ридах. Это может быть как техническая деградация/артефакт запуска, так и MSI-подобный фенотип. Без парной нормали и ортогональной проверки мы **не** объявляем его MSI и понизили уверенность всех 4 вызовов до `Low`. Важно, что исключение B340 не влияет на ранжирование панели (Spearman = 0.9995, топ-10 = 10/10).
+### 2. Why does FLT3 T3 −1 in B345 remain unresolved?
 
-### 4. «Почему в топ-10 самых нестабильных локусов попали 3-меры (`ERBB4 T3`, `STK11 G3`, `FLT3 G3`, `KDR G3`)?»
-**Ответ:** Это одно из главных открытий исследования: у 5–6 локусов из топ-10 нестабильность **однонаправленная** (например, `ERBB4 T3`: 82.9% на forward vs 0.6% на reverse). Это не классическое проскальзывание длины, а strand-specific артефакт. Мы явно разделили эти механизмы в `rank_context.tsv` и `strand_asymmetry.tsv`, чтобы проектировщики ALT могли реагировать по-разному (перенос праймера/ориентации вместо запрета коротких ранов).
+VAF is 42.3%, Q20 VAF is 43.2% and strand support is balanced. Signal confidence is high. Tumor VAF alone cannot distinguish a heterozygous germline allele from a somatic event. A matched normal would help establish origin.
 
-### 5. «Зачем нужен ML, если правило `length >= 6` уже находит 100% длинных нестабильных локусов?»
-**Ответ.** Правило ≥6 нт находит 38 из 96 положительных локусов. На коротких сериях компактная модель меняет AP с 0,151 до 0,234. В первых 20 позициях она находит 9 против ожидаемых 5,38 у правила длины. При бюджете 100 проверок оценки практически равны. Низкий балл модели не исключает нестабильность.
+### 3. Do four candidates in B340 indicate MSI or a sample problem?
 
-### 6. «Нет ли утечки данных в ML (например, соседние локусы одного ампликона или признаки из секвенирования)?»
-**Ответ:** Нет. Во-первых, все признаки вычисляются **только из референсной последовательности** (без глубины, качества или данных образцов), поэтому модель применима к новым панелям до секвенирования. Во-вторых, кросс-валидация — строго `GroupKFold` по `amplicon_id` (обе цепи и все локусы одного ампликона всегда в одном фолде).
+B340 has 67 outlier loci among 1,254 eligible sites. IDH2 and MET lose alternate support at Q20. Both PIK3CA deletions come from one amplicon with limited Q20 depth. All four have low confidence. These observations cannot establish MSI or a technical failure. Removing B340 preserves the top ten and gives Spearman 0.9995.
 
-### 7. «Почему вы исключили 8 обрезанных границей ампликона гомополимеров?»
-**Ответ:** Потому что для обрезанного рана неизвестна его реальная полная длина в риде без выхода за границу праймера/ампликона. Чтобы полностью исключить расхождения с эталоном жюри, все 8 обрезанных интервалов вынесены в отдельную таблицу `results/main_summary/clipped_runs.tsv` с 0-based координатами.
+### 4. Why are ERBB4 T3, STK11 G3, FLT3 G3 and KDR G3 among the highest-ranked loci?
 
-### 8. «Как воспроизвести ваши результаты за 5 минут, если полный пайплайн идёт ~1 час?»
-**Ответ.** В полной копии проекта выполните `make jury-check PY=python`. Для пересчёта сводок из готовых измерений используйте `make jury-report PY=python`. Закрытые данные в обзорный архив не входят.
+A short run can have strong directional bias. Inspect `strand_asymmetry.tsv` and review primer placement and orientation before treating all short runs alike. Strand imbalance alone cannot identify the cause.
 
-**Почему результаты E78 изменились?**
+### 5. Why use ML if all runs ≥6 bp are positive?
 
-Старый стек учился на общих прогнозах OOF. При подборе весов часть обучающих прогнозов могла зависеть от меток внешнего теста. Теперь в каждом внешнем разбиении заново обучаем пять базовых моделей для трёх внутренних фолдов, выбираем веса и переобучаем базовые модели на всём внешнем обучающем наборе. Выбор семейств после просмотра панели остаётся исследовательским.
+Length alone misses 58 short positives. Among 20 short-run reviews, the compact model finds nine versus 5.38 expected for length. At 100 reviews the two perform similarly. A low score cannot rule out instability.
+
+### 6. Could neighboring loci or sequencing data leak into validation?
+
+Reference-derived inputs are available at prediction time. Training and evaluation use measured targets. GroupKFold keeps both strands and every locus of an amplicon together. Repeated model search still introduces selection uncertainty.
+
+### 7. Why exclude eight clipped runs?
+
+The panel cannot observe their full reference length. A boundary could mimic a length change. See [zero-based coordinates](results/main_summary/clipped_runs.tsv).
+
+### 8. How can the jury check the analysis quickly?
+
+Open the [offline report](results/ALT.html). With a full checkout, run `make jury-check PY=python` to verify existing results or `make jury-report PY=python` to recompute summaries. The review archive excludes private measurements.
+
+### 9. Why did E78 change?
+
+The corrected stack fits weights on inner folds within each outer training split. Short Hits@20 changed from nine to eight. See [the ML report](ML_V2_REPORT.md) for the AP changes and verification of the other 70 configurations.

@@ -1,9 +1,9 @@
-# Навигация для жюри
+# Jury guide
 
-| Критерий | Демонстрация | Ограничение |
+| Criterion | Evidence | Limitation |
 |---|---|---|
-| Корректность 35% | [Каталог](notebooks/01_warmup.ipynb), [анализ](notebooks/02_main_task.ipynb), [выход ALT](results/submission/) | Для 23 локусов недостаточно покрытия для рейтинга |
-| Биология 25% | [Свидетельства](CLAIMS_AND_EVIDENCE.md), [ограничения](LIMITATIONS.md) | Нет независимой разметки и парных нормалей |
-| Когорта 15% | [Рейтинг](results/main/regions.tsv), [LOSO](results/final/loso.tsv) | 23 локуса вне рейтинга |
-| ML 15% | [71 сравнение](results/final/oof_check.tsv), [интервалы](ML_V2_REPORT.md) | Повторный выбор по тем же данным |
-| Представление 10% | [Итоги](notebooks/04_final_results.ipynb), [команды](REPRODUCIBILITY.md), [вопросы](JURY_QA.md) | Для запуска требуется полная приватная копия |
+| Correctness and completeness (35%) | [Catalog](notebooks/01_warmup.ipynb), [analysis](notebooks/02_main_task.ipynb), [ALT files](results/submission/) | 23 loci lack ranking depth |
+| Biological soundness (25%) | [Evidence](CLAIMS_AND_EVIDENCE.md), [limitations](LIMITATIONS.md) | No independent labels or matched normals |
+| Cohort statistics (15%) | [Ranking](results/main/regions.tsv), [LOSO](results/final/loso.tsv) | 23 unranked loci |
+| ML (15%) | [71 comparisons](results/final/oof_check.tsv), [intervals](ML_V2_REPORT.md) | Repeated selection on the same data |
+| Presentation and reproducibility (10%) | [Results](notebooks/04_final_results.ipynb), [commands](REPRODUCIBILITY.md), [questions](JURY_QA.md) | Computation requires the private checkout |

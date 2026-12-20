@@ -1,17 +1,17 @@
-# Утверждения и доказательства (`CLAIMS_AND_EVIDENCE.md`)
+# Claims and evidence
 
-Каждое ключевое утверждение привязано к ID в [KEY_NUMBERS.tsv](KEY_NUMBERS.tsv), таблице и статусу проверки.
+Use [KEY_NUMBERS.tsv](KEY_NUMBERS.tsv) to trace the estimates to their sources.
 
-| # | Утверждение | Доказательство (числа и источник) | Тип доказательства | Что НЕ следует из этого |
-|---|---|---|---|---|
-| 1 | Панель содержит 1 393 полных гомополимера длиной ≥3 п.н., покрывающих все 210 ампликонов. | `N04=210`, `N05=1393`, `N06=1.0`, `N13=1.0`. Независимый пересчёт по BED + hg19 совпал. 8 обрезанных вынесены в `clipped_runs.tsv`. | Прямой пересчёт | Не описывает ошибки секвенирования. |
-| 2 | 96.7% наблюдений `sample × locus` (90 216/93 331) проходят контроль покрытия (`depth >= 30`). | `N07=93331`, `N08=0.9666`, `N09=3115` (285 с `depth=0`). | Реальные данные | Не гарантирует достаточную глубину для редких соматических вариантов (<5% VAF). |
-| 3 | Все 38 гомополимеров длиной ≥6 п.н. нестабильны (`tumor median >= 5%`), но 60.4% (58/96) нестабильных — короткие (3–5 п.н.). | `I_U_ml=96`, `L_ml_p_long=1.0` (38/38), `L_ml_p_short=0.0428` (58/1354), `L_ml_rr=23.3` (`p=2.4e-48`). | Реальные данные | Короткие не опаснее на 1 локус — они доминируют в счёте, т.к. составляют 97.3% панели. |
-| 4 | На коротких ранах (3–5 п.н.) G-гомополимеры значимо чаще нестабильны, чем A-раны. | `L_base_G`: `OR=3.97` (95% CI 1.69–9.35, `p=0.002`, с поправкой на длину). | Реальные данные | Локусы внутри ампликона не полностью независимы. |
-| 5 | Образцы крови систематически в 1.5–2.4× шумнее образцов опухоли на >91% локусов. | `D_bt_frac`: >91% локусов (`p<1e-100`); `blood_vs_tumor_by_length.tsv`: 2.41× (3 п.н.), 2.00× (4 п.н.), 1.72× (5 п.н.). | Реальные данные | Не доказывает биологическую разницу — вероятно, эффект запуска/библиотеки. |
-| 6 | Асимметрия направлений прочтений (≥10 п.п., BH `q<0.01`) встречается в 47/1 358 локусах и объясняет 5–6 позиций в топ-10. | `S01_10=47`, `S01_20=25`, `strand_asymmetry.tsv`. | Реальные данные | Не устанавливает физическую причину (праймер vs контекст потока). |
-| 7 | Q20-фильтр эффективно снижает шум на 3–5 п.н. за счёт фильтрации качества, но полностью обнуляет покрытие на ≥6 п.н. | `Q03_3=99.2%`, `Q03_5=56.3%`, `Q03_6=0.4%`, `Q03_7=0%`; `q20_decomposition_by_length.tsv` (selection ≈ 0). | Реальные данные | Не проверяет качество на длинных ранах (нет Q20-ридов). |
-| 8 | Делеции (`−1`) преобладают над вставками (`+1`) в 1.70× по ридам и доминируют по локусам начиная с 5 п.н. | `X02=1.697` (1.53M vs 0.90M); `indel_asymmetry_by_length.tsv` (5 п.н.: 64.8%, `q=0.024`). | Реальные данные | На 3 п.н. по числу локусов чуть чаще вставки (41.4% del>ins). |
-| 9 | Калиброванная Beta-Binomial модель снижает число ручных вызовов в 1 777× vs Naive VAF и ложные BH-блоки в 8.8× на нулевых симуляциях. | `CL_reduction_B1` (8 883 → 5), `null_calibration.tsv` (255/1290 → 29/1290). | Реальные данные + симуляции | Не является оценкой accuracy/specificity на реальных данных (нет ground truth). |
-| 10 | Компактная модель улучшает AP относительно длины на +0,083. | 95% ДИ разности на всей панели +0,055…+0,117, на коротких +0,024…+0,173. См. `results/final/ml_compact_vs_length_significance.tsv`. | Парный бутстрап по ампликонам | Прогнозы фиксированы. Интервал не учитывает выбор модели. |
-| 11 | Образец B340 — экстремальный выброс (`z=25.4`), содержащий 4/4 `somatic`-кандидатов; его исключение не меняет ранг панели (Spearman 0.9995). | `B01`–`B10`, `robustness_table.tsv`. | Реальные данные | Не подтверждает MSI-статус и не подтверждает истинность 4 кандидатов. |
+| # | Finding | Evidence | Interpretation limits |
+|---|---|---|---|
+| 1 | All 210 amplicons contain complete runs. We found 1,393 runs ≥3 bp. | Independent BED and hg19 recount matched N04=210, N05=1393, N06=N13=1.0. See `clipped_runs.tsv` for eight partial runs. | Geometry alone cannot estimate sequencing error. |
+| 2 | 90,216 of 93,331 file–locus pairs (96.7%) reach depth 30. | N07=93331, N08=0.9666, N09=3115 below threshold, including 285 at zero. | Rare variants below 5% VAF may still be missed. |
+| 3 | All 38 long runs meet the tumor median threshold of 5%. Short runs account for 58/96 positives (60.4%). | I_U_ml=96, L_ml_p_long=1.0, L_ml_p_short=0.0428 (58/1,354), L_ml_rr=23.3, p=2.4e−48. | Short runs comprise 97.3% of loci and carry lower individual risk. |
+| 4 | Among 3–5 bp runs, G has greater odds of instability than A. | L_base_G, length-adjusted OR 3.97 (95% CI 1.69–9.35, p=0.002). | Loci within amplicons may correlate. |
+| 5 | Blood has higher non-reference fractions at over 91% of loci. | D_bt_frac, p<1e−100. Ratios by length in `blood_vs_tumor_by_length.tsv` are 2.41, 2.00 and 1.72 for 3, 4 and 5 bp. | Library or run effects may explain the difference. |
+| 6 | Strand gaps ≥10 percentage points occur at 47/1,358 loci, including five or six of the top ten depending on the criterion. | S01_10=47, S01_20=25. See BH-adjusted q values in `strand_asymmetry.tsv`. | The data cannot distinguish primer and flow effects. |
+| 7 | Q20 reduces observed noise at 3–5 bp. Longer runs lose nearly all coverage. | Q03_3=99.2%, Q03_5=56.3%, Q03_6=0.4%, Q03_7=0%. Selection effect near zero in `q20_decomposition_by_length.tsv`. | Long runs lack adequate Q20 depth for comparison. |
+| 8 | One-base deletions outnumber insertions by 1.70× across reads and dominate by locus from 5 bp. | X02=1.697 (1.53M vs 0.90M). At 5 bp, 64.8%, q=0.024 in `indel_asymmetry_by_length.tsv`. | At 3 bp, deletions exceed insertions at only 41.4% of loci. |
+| 9 | The pipeline cuts calls 1,777-fold versus naive VAF. Calibration cuts null blocks with BH hits 8.8-fold. | CL_reduction_B1, 8,883 to 5 observed calls. Simulated blocks fall from 255/1,290 to 29/1,290 in `null_calibration.tsv`. | Neither estimates real-world specificity or accuracy. |
+| 10 | The compact model gains 0.083 AP over length. | Paired amplicon bootstrap 95% intervals for the gain are 0.055–0.117 overall and 0.024–0.173 on short runs. See `results/final/ml_compact_vs_length_significance.tsv`. | Fixed predictions exclude model selection uncertainty. |
+| 11 | B340 is an outlier (z=25.4) with all four somatic candidates. Excluding it gives rank correlation 0.9995. | B01–B10 and `robustness_table.tsv`. | Neither MSI nor the four mutations are confirmed. |
