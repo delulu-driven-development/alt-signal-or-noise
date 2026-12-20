@@ -45,6 +45,7 @@
     "dn1"
   ],
   "flow_order": "TACGTACGTCTGAGCATCGATCGATGTACAGC",
+  "min_length": 3,
   "n_units": 2786,
   "base_codes": "0=A 1=C 2=G 3=T 4=N/outside",
   "hp_noise": "mean of the two strand predictions"

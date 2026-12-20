@@ -6,6 +6,8 @@ import pandas as pd
 from openpyxl.styles import Alignment, Font, PatternFill
 from pyfaidx import Fasta
 
+from src.shared.common import load_config
+
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data"
 OUTPUT = ROOT / "results" / "warmup"
@@ -14,6 +16,7 @@ OUTPUT.mkdir(parents=True, exist_ok=True)
 PANEL = DATA / "OncoPanel_Hotspot_210_Designed.bed"
 HOTSPOTS = DATA / "hotspot_region_Ion_AmpliSeq_CHPv2_Hotspots.bed"
 REFERENCE = DATA / "hg19.fasta"
+MIN_LENGTH = load_config()["homopolymers"]["min_length"]
 
 
 def read_bed(path):
@@ -123,7 +126,7 @@ for chrom, items in regions.items():
             nucleotide = match.group(1)
             length = hp_end - hp_start
 
-            if length < 3:
+            if length < MIN_LENGTH:
                 continue
 
             overlapping = [
@@ -164,7 +167,7 @@ for chrom, items in regions.items():
                 "in_panel_start": hp_start,
                 "in_panel_end": hp_end,
                 "in_panel_length": length,
-                "passes_in_panel_threshold": length >= 3,
+                "passes_in_panel_threshold": length >= MIN_LENGTH,
                 "crosses_edge": crosses,
                 "dist_to_edge": distance,
                 "in_primer": distance < PRIMER_ZONE_BP,
@@ -221,7 +224,7 @@ assert (df["in_panel_length"] == df["in_panel_end"] - df["in_panel_start"]).all(
 
 print("Validating results...")
 
-assert (df["length"] >= 3).all()
+assert (df["length"] >= MIN_LENGTH).all()
 assert df["nucleotide"].isin(list("ACGT")).all()
 assert ((df["end"] - df["start"]) == df["length"]).all()
 assert df["length"].is_monotonic_decreasing
@@ -307,7 +310,7 @@ summary = pd.DataFrame({
     "value": [
         "hg19",
         "BED: 0-based, half-open",
-        3,
+        MIN_LENGTH,
         amplicon_count,
         merged_count,
         covered_bases,
@@ -336,7 +339,7 @@ extra_summary = [
     ("Independent gene validation", "Not performed"),
     ("Ranking method", "Dense ranking by full reference length"),
     ("Boundary policy", "Complete run in a single amplicon"),
-    ("Warm-up (>=3 bp in panel)", len(df)),
+    (f"Warm-up (>={MIN_LENGTH} bp in panel)", len(df)),
     ("Duplicate genomic intervals",
         int(df.duplicated(["chromosome", "start", "end"]).sum())),
     ("Multiple gene labels",
@@ -359,7 +362,7 @@ methodology = pd.DataFrame([
     ("Reference genome", "hg19"),
     ("Coordinates", "BED, zero-based, half-open"),
     ("Panel", "210 targeted amplicons"),
-    ("Minimum length", "3 identical nucleotides"),
+    ("Minimum length", f"{MIN_LENGTH} identical nucleotides"),
     ("Allowed nucleotides", "A, C, G, T"),
     ("Ambiguous bases", "Excluded from runs"),
     ("Coverage", "Union of covered panel intervals"),

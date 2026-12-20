@@ -5,7 +5,7 @@ def test_features_for_simple_amplicon():
     #      0         1         2         3
     #      0123456789012345678901234567890123456
     seq = "GCGCATAAAAAAGCTTTGCCCGATGGGGGACTAGCAT"
-    f = features_from_sequence(seq, 2, len(seq) - 2)
+    f = features_from_sequence(seq, 2, len(seq) - 2, 3)
     runs = {(r.start, r.end, r.length) for r in f.itertuples()}
     assert runs == {(6, 12, 6), (14, 17, 3), (18, 21, 3), (24, 29, 5)}
     a6 = f[f.length == 6].iloc[0]
@@ -16,7 +16,7 @@ def test_features_for_simple_amplicon():
 
 
 def test_flanks_outside_sequence_are_n():
-    f = features_from_sequence("AAAAC", 0, 5)
+    f = features_from_sequence("AAAAC", 0, 5, 3)
     assert f.iloc[0].l1 == 4 and f.iloc[0].r1 == 1 and f.iloc[0].r2 == 4
 
 
@@ -42,7 +42,7 @@ def test_only_complete_runs_in_both_directions():
     # AAAA and GGGG each have three bases inside but continue outside.
     seq = "AAAACCCGGGG"
     for start, end, expected in [(1, 10, {(4, 7)}), (0, 11, {(0, 4), (4, 7), (7, 11)})]:
-        features = features_from_sequence(seq, start, end)
+        features = features_from_sequence(seq, start, end, 3)
         assert set(zip(features.start, features.end)) == expected
         strands = strand_features(seq, start, end, 3, "TACG")
         for direction in ("fwd", "rev"):

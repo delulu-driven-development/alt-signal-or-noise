@@ -41,6 +41,8 @@ class NoiseModel:
         if booster.feature_name() != meta["features"]:
             raise ValueError("Model feature order differs from metadata")
         self.booster, self.meta = booster, meta
+        # Models trained before min_length was stored in the metadata fall back to the config.
+        self.min_length = meta.get("min_length") or load_config()["homopolymers"]["min_length"]
         self.calibrator = calibrator or {"method": "none"}
 
     @classmethod
@@ -80,9 +82,9 @@ class NoiseModel:
     def predict_sequence(
         self, seq: str, amp_start: int = 0, amp_end: int | None = None
     ) -> pd.DataFrame:
-        """Score runs of at least three bases in an amplicon."""
+        """Score runs of at least min_length bases in an amplicon."""
         amp_end = len(seq) if amp_end is None else amp_end
-        f = strand_features(seq, amp_start, amp_end, 3, self.meta["flow_order"])
+        f = strand_features(seq, amp_start, amp_end, self.min_length, self.meta["flow_order"])
         if f.empty:
             return pd.DataFrame(
                 columns=["start", "end", "base", "length", "pred_noise", "risk"]
@@ -95,7 +97,7 @@ class NoiseModel:
         panel = read_panel(bed)
         with pysam.FastaFile(str(reference)) as fa:
             f = panel_strand_features(
-                panel, lambda c, s, e: fa.fetch(c, s, e), 3, self.meta["flow_order"]
+                panel, lambda c, s, e: fa.fetch(c, s, e), self.min_length, self.meta["flow_order"]
             )
         keys = ["chrom", "start", "end", "amplicon_id"]
         st = self.predict_strands(f)

@@ -22,6 +22,7 @@ from sklearn.preprocessing import StandardScaler
 
 from src.ml.features import STRAND_CATEGORICAL
 from src.ml.train import CONFIGS, StrandNoiseModel, amplicon_folds
+from src.shared.common import load_config
 
 OUT = Path(__file__).resolve().parents[2] / "results/ml"
 COMPACT = CONFIGS["compact"]
@@ -239,7 +240,7 @@ def pilot(units):
         "slope_per_bp": model.b,
         "features": model.features,
         "model": "depth",
-        "flow_order": json.loads((OUT / "model_meta.json").read_text())["flow_order"],
+        **{k: json.loads((OUT / "model_meta.json").read_text())[k] for k in ("flow_order", "min_length")},
     }
     (folder / "model_meta.json").write_text(json.dumps(meta, indent=2) + "\n")
     x[["chrom", "start", "end", "strand", "pilot_depth", "pilot_share"]].to_csv(
@@ -336,7 +337,7 @@ def bootstrap(panel, repeats=500):
 
 if __name__ == "__main__":
     features = pd.read_table(OUT / "strand_features.tsv")
-    x = context(features[features.length >= 3])
+    x = context(features[features.length >= load_config()["homopolymers"]["min_length"]])
     truth = pd.read_table(OUT / "cv_predictions.tsv")[
         ["hp_id_ml", "length", "noise_tumor"]
     ]

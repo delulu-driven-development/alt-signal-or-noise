@@ -1,6 +1,5 @@
-import yaml
-
-from src.homopolymers.find_hp import CONFIG, catalogue
+from src.homopolymers.find_hp import catalogue
+from src.shared.common import load_config
 
 
 def test_complete_runs(tmp_path):
@@ -8,7 +7,7 @@ def test_complete_runs(tmp_path):
     bed.write_text("chr1\t1\t14\tamp\n")
     # Both terminal runs extend outside, even though three bases fit inside.
     genome = {"chr1": "AAAACCCNttGGGGG"}
-    minimum = yaml.safe_load(CONFIG.read_text())["homopolymers"]["min_length"]
+    minimum = load_config()["homopolymers"]["min_length"]
     assert minimum == 3
     frame = catalogue(bed, genome, minimum)
     assert list(zip(frame.start, frame.end)) == [(4, 7)]

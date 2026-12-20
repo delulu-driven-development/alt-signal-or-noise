@@ -17,6 +17,7 @@ from shutil import copyfile
 
 import pandas as pd
 
+from src.shared.common import load_config
 from src.shared.inputs import root
 
 SUMMARY = root / "results/main_summary"
@@ -64,7 +65,7 @@ def summary_block():
     lines = [
         "## Summary",
         "",
-        f"- **Panel:** {len(prim)} complete homopolymers ≥ 3 bp in 210 amplicons; {len(ranked)} measurable in ≥ 10 of 67 samples.",
+        f"- **Panel:** {len(prim)} complete homopolymers ≥ {load_config()['homopolymers']['min_length']} bp in 210 amplicons; {len(ranked)} measurable in ≥ 10 of 67 samples.",
         f"- **Noise grows with run length:** median wrong-length reads {pct(by_len.get(3))} at 3 bp, "
         f"{pct(by_len.get(6))} at 6 bp, {pct(by_len.get(8))} at 8 bp, {pct(by_len.get(14))} at 14 bp.",
         f"- **Region reliability:** " + ", ".join(f"{k.replace('_', ' ')} {v}" for k, v in cats.items()) + ".",

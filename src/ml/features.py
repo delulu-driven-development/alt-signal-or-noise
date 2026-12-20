@@ -51,14 +51,14 @@ def find_runs(seq: str, min_len: int) -> list[tuple[int, int, str]]:
     return [(m.start(), m.end(), m.group(1)) for m in re.finditer(rf"([ACGT])\1{{{min_len - 1},}}", seq)]
 
 
-def features_from_sequence(seq: str, amp_start: int, amp_end: int, min_length: int = 3) -> pd.DataFrame:
+def features_from_sequence(seq: str, amp_start: int, amp_end: int, min_length: int) -> pd.DataFrame:
     """Homopolymers (≥ min_length, fully inside [amp_start, amp_end)) and their features.
 
     seq is the amplicon sequence with padding at the edges; amp_start/amp_end are the insert bounds in seq.
     The start/end coordinates in the result are relative to seq.
     """
     seq = seq.upper()
-    short = [(a, b, x) for a, b, x in find_runs(seq, 3) if amp_start <= a and b <= amp_end]  # neighbouring runs ≥ 3, for the "crowding" features
+    short = [(a, b, x) for a, b, x in find_runs(seq, min_length) if amp_start <= a and b <= amp_end]  # neighbouring runs, for the "crowding" features
     amp = seq[amp_start:amp_end]
     rows = []
     for s, e, b in find_runs(seq, min_length):
@@ -101,7 +101,7 @@ def features_from_sequence(seq: str, amp_start: int, amp_end: int, min_length: i
     return pd.DataFrame(rows, columns=["start", "end", *FEATURES])
 
 
-def panel_features(panel: pd.DataFrame, fetch, min_length: int = 3) -> pd.DataFrame:
+def panel_features(panel: pd.DataFrame, fetch, min_length: int) -> pd.DataFrame:
     """Features for all panel amplicons. fetch(chrom, start, end) -> hg19 sequence."""
     parts = []
     for a in panel.itertuples():
@@ -161,7 +161,7 @@ def simulate_flows(seq: str, flow_order: str) -> list[int]:
 
 
 def _read_direction_rows(rseq: str, read_start: int, read_end: int, min_length: int, flow_order: str) -> list[dict]:
-    short = [(a, b, x) for a, b, x in find_runs(rseq, 3) if read_start <= a and b <= read_end]
+    short = [(a, b, x) for a, b, x in find_runs(rseq, min_length) if read_start <= a and b <= read_end]
     amp = rseq[read_start:read_end]
     # flows from the read start: runs of the sequence [read_start, end)
     tail = rseq[read_start:]

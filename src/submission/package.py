@@ -67,11 +67,13 @@ src/main/stability.py
 src/submission/build.py
 src/validation/summary.py
 src/validation/figures.py
+src/homopolymers/find_hp.py
 src/warmup/catalog.py
 src/main/workbook.py
 tests/conftest.py
 tests/test_bonus.py
 tests/test_classify.py
+tests/test_find_hp.py
 tests/test_hp_lengths.py
 tests/test_main.py
 tests/test_ml_features.py

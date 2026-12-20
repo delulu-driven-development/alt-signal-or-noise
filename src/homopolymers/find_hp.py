@@ -5,10 +5,10 @@ import re
 from pathlib import Path
 
 import pandas as pd
-import yaml
 from pyfaidx import Fasta
 
-CONFIG = Path(__file__).resolve().parents[2] / "config/config.yaml"
+from src.shared.common import load_config
+
 RUN = re.compile(r"([ACGT])\1*")
 
 
@@ -48,7 +48,7 @@ def main():
     parser.add_argument("--ref", required=True)
     parser.add_argument("-o", "--output", type=Path, required=True)
     args = parser.parse_args()
-    minimum = yaml.safe_load(CONFIG.read_text())["homopolymers"]["min_length"]
+    minimum = load_config()["homopolymers"]["min_length"]
     with Fasta(args.ref, as_raw=True) as genome:
         frame = catalogue(args.bed, genome, minimum)
     args.output.parent.mkdir(parents=True, exist_ok=True)

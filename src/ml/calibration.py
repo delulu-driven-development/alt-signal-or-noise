@@ -35,6 +35,7 @@ from sklearn.isotonic import IsotonicRegression
 
 from src.ml.baseline import EPS, SEEDS
 from src.ml.train import CONFIGS, StrandNoiseModel, amplicon_folds
+from src.shared.common import load_config
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "results/ml"
@@ -147,7 +148,7 @@ def figure(check, chosen):
 
 def main():
     units = pd.read_table(OUT / "strand_features.tsv")
-    units = units[units["length"] >= 3].reset_index(drop=True)
+    units = units[units["length"] >= load_config()["homopolymers"]["min_length"]].reset_index(drop=True)
     truth = pd.read_table(OUT / "cv_predictions.tsv")[["hp_id_ml", "noise_tumor", "pred_final"]]
     d = nested(units, truth)
     per_seed = d.groupby(["method", "seed"]).apply(score, include_groups=False).reset_index()

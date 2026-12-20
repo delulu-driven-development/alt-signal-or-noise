@@ -15,5 +15,6 @@
     "pilot_share"
   ],
   "model": "depth",
-  "flow_order": "TACGTACGTCTGAGCATCGATCGATGTACAGC"
+  "flow_order": "TACGTACGTCTGAGCATCGATCGATGTACAGC",
+  "min_length": 3
 }

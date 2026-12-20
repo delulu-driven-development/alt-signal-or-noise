@@ -11,6 +11,9 @@ inputs:
     tumor: tumor
     blood: blood
 
+homopolymers:
+  min_length: 3 # a homopolymer is a maximal run of at least this many identical bases
+
 # Homopolymer catalogue from the warm-up (src/warmup/catalog.py).
 catalog: results/warmup/homopolymers.tsv
 

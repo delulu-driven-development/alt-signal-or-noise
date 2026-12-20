@@ -99,12 +99,12 @@ TARGET_COLS = ("obs_tumor", "obs_blood", "n_tumor", "n_blood")
 
 
 def strand_table(cfg: dict) -> pd.DataFrame:
-    """Build both orientations for every run of at least three bases."""
+    """Build both orientations for every run of at least homopolymers.min_length bases."""
     cat = pd.read_csv(rel("results/ml") / "catalog_ml.tsv", sep="\t")
     panel = read_panel(data_path(cfg, "panel_bed"))
     with pysam.FastaFile(str(data_path(cfg, "reference"))) as fa:
         f = panel_strand_features(
-            panel, lambda c, s, e: fa.fetch(c, s, e), 3, cfg["ml"]["flow_order"]
+            panel, lambda c, s, e: fa.fetch(c, s, e), cfg["homopolymers"]["min_length"], cfg["ml"]["flow_order"]
         )
     df = cat.drop(columns=["base", "length"]).merge(
         f.drop(columns="amplicon_id"), on=["chrom", "start", "end"]
@@ -273,7 +273,9 @@ def hp_level_oof(cfg: dict, hp_obs: pd.DataFrame, units: pd.DataFrame) -> pd.Dat
     """Evaluate the symmetric baseline with identical amplicon folds."""
     with pysam.FastaFile(str(data_path(cfg, "reference"))) as fa:
         f = panel_features(
-            read_panel(data_path(cfg, "panel_bed")), lambda c, s, e: fa.fetch(c, s, e)
+            read_panel(data_path(cfg, "panel_bed")),
+            lambda c, s, e: fa.fetch(c, s, e),
+            cfg["homopolymers"]["min_length"],
         )
     df = hp_obs.merge(
         f.drop(columns=["amplicon_id", "base"]), on=["chrom", "start", "length"]
@@ -453,6 +455,7 @@ def export_model(cfg, units, obs, final, ml_dir):
                 "features": c["features"],
                 "categorical": model.cat,
                 "flow_order": cfg["ml"]["flow_order"],
+                "min_length": cfg["homopolymers"]["min_length"],
                 "n_units": int(tr.sum()),
                 "base_codes": "0=A 1=C 2=G 3=T 4=N/outside",
                 "hp_noise": "mean of the two strand predictions",
