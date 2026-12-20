@@ -7,6 +7,27 @@ import pandas as pd
 from src.shared.inputs import root
 
 FILES = """
+src/jury.py
+src/paired_ap.py
+tests/test_jury.py
+METHODOLOGY.md
+REPRODUCIBILITY.md
+SCORING_CHECKLIST.md
+results/final/paired_ap.tsv
+results/final/oof_check.tsv
+results/final/instability_definitions.tsv
+results/final/figures/F01_length_risk.png
+results/final/figures/F01_length_risk.svg
+results/final/figures/F02_robustness_b340.png
+results/final/figures/F02_robustness_b340.svg
+results/final/figures/F03_strand_q20_indel.png
+results/final/figures/F03_strand_q20_indel.svg
+results/final/figures/F04_classification_baselines.png
+results/final/figures/F04_classification_baselines.svg
+results/final/figures/F05_ml_budget_curves.png
+results/final/figures/F05_ml_budget_curves.svg
+results/final/figures/F06_blood_vs_tumor.png
+results/final/figures/F06_blood_vs_tumor.svg
 README.md
 INTERPRETATION.md
 RESULTS.md

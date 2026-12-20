@@ -71,5 +71,6 @@ def wilson(k, n, z=1.96):
 
 def savefig(fig, name):
     p = FIG / name
-    fig.savefig(p, dpi=200, bbox_inches="tight")
+    fig.savefig(p.with_suffix(".svg"), bbox_inches="tight")
+    fig.savefig(p, dpi=300, bbox_inches="tight")
     return p

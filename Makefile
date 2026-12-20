@@ -165,3 +165,18 @@ review-package:
 
 clean-main:
 	rm -f $(MAIN)/COMPLETE.sha256 $(MAIN)/classification.tsv $(SUMMARY)/null_calibration.tsv $(SUMMARY)/fn_metrics.tsv
+
+.PHONY: jury-report jury-check jury-notebooks
+jury-report:
+	$(PY) -m src.paired_ap
+	@set -e; for part in src/final/s[1-6]_*.py; do $(PY) -m src.final.$$(basename "$$part" .py); done
+	$(PY) -m src.jury
+	$(PY) -m src.final.s7_discoveries_and_audit
+
+jury-check:
+	$(PY) -m pytest -q
+	$(PY) -m src.jury
+	cmp KEY_NUMBERS.tsv results/final/KEY_NUMBERS.tsv
+
+jury-notebooks:
+	$(PY) -m nbconvert --execute --to notebook --inplace --ExecutePreprocessor.timeout=600 notebooks/0*.ipynb

@@ -1,5 +1,5 @@
 definition	rule	loci_evaluable	unstable	short_3_5	long_6plus	share_short
-U_cons	region_category == consistently_unstable (bootstrap 95% CI of cohort median > 5%)	1393	58	22	36	0.3793103448275862
-U_cons_pot	consistently or potentially unstable	1393	82	45	37	0.5487804878048781
-U_med5	cohort median non-reference fraction >= 5% (exact-flank, tumor+blood)	1393	103	66	37	0.6407766990291263
+U_cons	region_category == consistently_unstable (bootstrap 95% CI of cohort median > 5%)	1370	58	22	36	0.3793103448275862
+U_cons_pot	consistently or potentially unstable	1370	82	45	37	0.5487804878048781
+U_med5	cohort median non-reference fraction >= 5% (exact-flank, tumor+blood)	1370	103	66	37	0.6407766990291263
 U_ml	median tumor non-reference fraction >= 5% (alignment-based; the ML target)	1392	96	58	38	0.6041666666666666

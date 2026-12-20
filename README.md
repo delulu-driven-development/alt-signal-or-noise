@@ -1,3 +1,7 @@
+## ALT · Проверка результатов
+
+Начните с [выводов и десяти тезисов](RESULTS.md), [методологии](METHODOLOGY.md) и [проверки воспроизводимости](REPRODUCIBILITY.md). [Критерии жюри](SCORING_CHECKLIST.md) · [сравнение моделей](ML_V2_REPORT.md).
+
 # ALT — Signal or Noise? Homopolymer Artifacts in a Cancer Sequencing Panel
 
 Winter Omics Hackathon 2026 · Kyiv School of Economics · task by ALT

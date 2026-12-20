@@ -59,8 +59,25 @@ key("D_pool", "discovery", "Pool 1 vs Pool 2 median non-ref fraction",
 print(f"\nPool 1 (n={len(p1)}): median={p1.median()*100:.3f}% | Pool 2 (n={len(p2)}): median={p2.median()*100:.3f}% | p={p_pool:.3g}")
 
 # ---- 3. Assemble KEY_NUMBERS.tsv --------------------------------------------------------------
+for r in pd.read_table(OUT / "oof_check.tsv").itertuples():
+    tag = r.exp_id.split("_")[0]
+    if tag not in {"E02", "E61", "E82"}:
+        continue
+    for metric in ("all_ap", "short_ap", "short_hits20"):
+        value = getattr(r, metric)
+        hits = metric.endswith("hits20")
+        key(f"{tag}_{metric}", "ML v2", f"{tag} {metric}",
+            "Expected positives among 20 short loci" if hits else "Average precision for tumor median >=5%, short means 3-5 bp",
+            value if hits else "", 20 if hits else "", value,
+            "results/final/oof_check.tsv", "make jury-report PY=python", "Fixed OOF predictions after model search")
+for r in pd.read_table(OUT / "paired_ap.tsv").itertuples():
+    key("delta_AP_" + r.subset, "ML v2", "E61 minus E82, " + r.subset,
+        "Paired difference in average precision", "", "", r.E61_minus_E82,
+        "results/final/paired_ap.tsv", "make jury-report PY=python",
+        f"Conditional cluster bootstrap 95% CI [{r.lower:.5f}, {r.upper:.5f}], selection excluded")
+
 rows = [json.loads(line) for line in KEYFILE.read_text().splitlines() if line.strip()]
-KN = pd.DataFrame(rows)
+KN = pd.DataFrame(rows).drop_duplicates("id", keep="last")
 KN.to_csv(OUT / "KEY_NUMBERS.tsv", sep="\t", index=False)
 KN.to_csv(ROOT / "KEY_NUMBERS.tsv", sep="\t", index=False)
 print(f"\nWrote KEY_NUMBERS.tsv with {len(KN)} metrics.")
