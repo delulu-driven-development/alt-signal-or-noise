@@ -58,7 +58,6 @@ src/paired_ap.py
 tests/test_jury.py
 METHODOLOGY.md
 REPRODUCIBILITY.md
-SCORING_CHECKLIST.md
 results/final/paired_ap.tsv
 results/final/oof_check.tsv
 results/final/instability_definitions.tsv

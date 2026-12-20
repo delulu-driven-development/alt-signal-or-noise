@@ -2,7 +2,7 @@
 
 [Offline jury report](results/ALT.html) · [20 charts in PNG and SVG](results/exhibits/)
 
-Start with the [final results](notebooks/04_final_results.ipynb), [methods](METHODOLOGY.md) and [reproduction guide](REPRODUCIBILITY.md). See the [scoring criteria](SCORING_CHECKLIST.md) and [model comparison](notebooks/05_ml_v2_experiments.ipynb).
+Start with the [final results](notebooks/04_final_results.ipynb), [methods](METHODOLOGY.md) and [reproduction guide](REPRODUCIBILITY.md). See the [model comparison](notebooks/05_ml_v2_experiments.ipynb).
 
 # ALT — Signal or Noise? Homopolymer Artifacts in a Cancer Sequencing Panel
 
