@@ -25,6 +25,26 @@ def load_config(path: Path = CONFIG) -> dict:
     return cfg
 
 
+def min_hp_length(path: Path = CONFIG) -> int:
+    value = load_config(path)["homopolymers"]["min_length"]
+    if type(value) is not int or value < 1:
+        raise ValueError("homopolymers.min_length must be a positive integer")
+    return value
+
+
+def link_result(source: Path, destination: Path) -> None:
+    """Publish a relative alias, keeping the source as the only writable copy."""
+    from tempfile import TemporaryDirectory
+
+    source = source.resolve(strict=True)
+    if destination.is_symlink() and destination.resolve() == source:
+        return
+    with TemporaryDirectory(dir=destination.parent) as tmp:
+        alias = Path(tmp) / destination.name
+        alias.symlink_to(os.path.relpath(source, destination.parent))
+        alias.replace(destination)
+
+
 def rel(path: str | Path) -> Path:
     p = Path(path)
     return p if p.is_absolute() else ROOT / p

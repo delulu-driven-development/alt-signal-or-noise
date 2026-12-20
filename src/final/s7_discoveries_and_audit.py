@@ -6,6 +6,7 @@ import pandas as pd
 from scipy.stats import mannwhitneyu, wilcoxon
 
 from src.final import mats as M
+from src.shared.common import link_result
 from src.final.common import KEYFILE, OUT, RES, ROOT, key, regions, savefig
 
 src = "results/main/samples.tsv; data/OncoPanel_Hotspot_210_Designed.bed; results/main/regions.tsv"
@@ -79,7 +80,7 @@ for r in pd.read_table(OUT / "paired_ap.tsv").itertuples():
 rows = [json.loads(line) for line in KEYFILE.read_text().splitlines() if line.strip()]
 KN = pd.DataFrame(rows).drop_duplicates("id", keep="last")
 KN.to_csv(OUT / "KEY_NUMBERS.tsv", sep="\t", index=False)
-KN.to_csv(ROOT / "KEY_NUMBERS.tsv", sep="\t", index=False)
+link_result(OUT / "KEY_NUMBERS.tsv", ROOT / "KEY_NUMBERS.tsv")
 print(f"\nWrote KEY_NUMBERS.tsv with {len(KN)} metrics.")
 
 # ---- 4. Plot Blood vs Tumor -------------------------------------------------------------------

@@ -3,6 +3,7 @@
 import numpy as np
 import pandas as pd
 
+from src.shared.common import link_result
 from src.final.common import OUT, RES, key, savefig, variants
 
 V = variants()
@@ -143,7 +144,7 @@ print("\nNull calibration:\n", nc.to_string(index=False))
 for _, r in nc.iterrows():
     if "model" in nc.columns and "blocks_with_bh_hit" in nc.columns:
         pass
-nc.to_csv(OUT / "null_calibration_copy.tsv", sep="\t", index=False)
+link_result(RES / "main_summary/null_calibration.tsv", OUT / "null_calibration_copy.tsv")
 
 fn = pd.read_table(RES / "main_summary/fn_metrics.tsv")
 print("\nFN metrics:\n", fn.head(12).to_string(index=False))

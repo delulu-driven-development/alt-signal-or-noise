@@ -46,7 +46,7 @@ all: warmup main alignment validation ml figures test
 
 # --- warm-up ----------------------------------------------------------------------------------------
 warmup: $(WARMUP)
-$(WARMUP): src/warmup/catalog.py
+$(WARMUP): src/warmup/catalog.py src/shared/common.py $(CONFIG)
 	$(PY) -m src.warmup.catalog
 
 main: $(MAIN)/COMPLETE.sha256

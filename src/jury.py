@@ -1,6 +1,7 @@
 """Independent release checks. Run from repository root."""
 
 import re
+from src.shared.common import min_hp_length
 from pathlib import Path
 
 
@@ -19,6 +20,7 @@ def require(ok, label):
 
 
 def panel():
+    minimum = min_hp_length()
     w = read("warmup/homopolymers")
     ref = Fasta("data/hg19.fasta", rebuild=False)
     expected = set()
@@ -28,7 +30,7 @@ def panel():
         chrom, left, right, *_ = line.split()
         a, b = int(left), int(right)
         seq = str(ref[chrom][a - 1 : b + 1]).upper()
-        for m in re.finditer(r"([ACGT])\1{2,}", seq):
+        for m in re.finditer(rf"([ACGT])\1{{{minimum - 1},}}", seq):
             if m.start() and m.end() < len(seq):
                 expected.add((chrom, a + m.start() - 1, a + m.end() - 1, m[0][0]))
     keys = ["chromosome", "start", "end", "nucleotide"]
@@ -104,7 +106,7 @@ def evaluate():
         scores = pd.read_csv(p, sep="\t").set_index("hp_id_ml").score
         require(scores.index.is_unique and set(scores.index) == set(t.index), p.name)
         row = {"exp_id": p.stem}
-        for group, mask in [("all", t.length >= 3), ("short", t.length <= 5)]:
+        for group, mask in [("all", t.length >= min_hp_length()), ("short", t.length <= 5)]:
             target = y[mask]
             score = scores.loc[target.index]
             cutoff = score.nlargest(20).min()

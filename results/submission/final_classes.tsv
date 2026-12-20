@@ -1,13 +1,1 @@
-tissue	final_class	confidence	observations
-blood	germline	Moderate	1
-blood	noise	High	61924
-blood	noise	Low	1880
-blood	noise	Moderate	2435
-blood	unresolved	Insufficient	767
-blood	unresolved	Low	12
-tumor	noise	High	86757
-tumor	noise	Low	895
-tumor	noise	Moderate	3284
-tumor	somatic	Low	4
-tumor	unresolved	Insufficient	301
-tumor	unresolved	Low	46
+../main_summary/final_classes.tsv
