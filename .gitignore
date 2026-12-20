@@ -2,11 +2,7 @@
 .idea/
 __pycache__/
 .DS_Store
-/data/**
-!/data/blood/
-!/data/tumor/
-!/data/blood/.gitkeep
-!/data/tumor/.gitkeep
+/data/
 *.fastq
 *.fasta
 *.bam
@@ -14,12 +10,6 @@ __pycache__/
 *.zip
 
 results/validation/*.log
-
-!/data/blood/*.fastq
-!/data/tumor/*.fastq
-!/data/*.bed
-!/data/hg19.fasta.fai
-!/data/hg19.fasta.gz
 
 /results/bam/
 /results/.main-*/

@@ -84,7 +84,7 @@ def list_samples(cfg: dict) -> list[Sample]:
     for group, sub in cfg["inputs"]["fastq_groups"].items():
         for fq in sorted((rel(cfg["data_dir"]) / sub).glob("*.fastq*")):
             if fq.stat().st_size < 1024 and fq.read_text(errors="ignore").startswith("version https://git-lfs"):
-                raise SystemExit(f"{fq} is a Git LFS pointer. Run `git lfs pull` or set DATA=data/raw.")
+                raise SystemExit(f"{fq} is a Git LFS pointer. Copy the original FASTQ from private storage or set DATA=data/raw.")
             barcode, name = parse_fastq_name(fq)
             samples.append(Sample(name, group, barcode, fq))
     names = [s.sample for s in samples]

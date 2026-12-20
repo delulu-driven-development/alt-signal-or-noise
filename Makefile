@@ -60,7 +60,7 @@ $(MAIN)/COMPLETE.sha256: $(SUMMARY)/flank_audit.tsv $(WARMUP) $(MAIN_SRC)
 alignment: coverage cohort classify
 index: $(MMI)
 $(MMI):
-	@test -f $(REF) || { echo "Missing $(REF). Run: git lfs pull && gzip -dk data/hg19.fasta.gz (or set DATA=...)"; exit 1; }
+	@test -f $(REF) || { echo "Missing $(REF). See README Input data for reference setup (or set DATA=...)"; exit 1; }
 	$(PY) -m src.alignment.align index
 
 align: $(ALN)/align_qc.tsv

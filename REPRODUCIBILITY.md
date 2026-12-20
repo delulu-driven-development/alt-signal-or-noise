@@ -6,8 +6,9 @@ Open [ALT.html](results/ALT.html) locally for the embedded figures and tables. T
 
 Reference environment: macOS, Python 3.13.18 and 16 GB RAM. See [installed versions](environment-jury.txt). Alignment shares an approximately 8 GB hg19 index and requires Unix fork support. Run from the project root. Load only trusted joblib files.
 
+Copy the [private inputs](README.md#input-data) into `data/` before setup.
+
 ```sh
-git lfs pull
 python3.13 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 test -s data/hg19.fasta || gzip -dk data/hg19.fasta.gz

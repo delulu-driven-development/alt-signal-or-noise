@@ -72,7 +72,8 @@ Use `make recount` in a fresh private checkout for a full rerun including ML v2.
 
 ```sh
 python3.13 -m venv .venv && .venv/bin/pip install -r requirements.txt
-git lfs pull && gzip -dk data/hg19.fasta.gz     # keep the uncompressed reference in data/
+# Copy the private inputs into data/ first (see Input data below)
+test -s data/hg19.fasta || gzip -dk data/hg19.fasta.gz
 make quick                                      # rebuild audit and submission from cached tables, run tests
 make recount                                    # fresh FASTQ, baseline models, ML v2 and jury package
 make test                                       # pytest (python -m pytest -q tests)
@@ -129,15 +130,20 @@ rank them by length.
 
 ### Input data
 
-The FASTQ files and compressed hg19 reference use Git LFS. After cloning,
-install Git LFS and run these commands from the repository root.
+Git ignores the entire `data/` directory. Before running the analysis, copy the original inputs from authorized private storage into the following locations relative to the repository root. Preserve the original sample filenames.
 
-```sh
-git lfs install --local
-git lfs pull
-gzip -dk data/hg19.fasta.gz
+```text
+data/
+  blood/*.fastq
+  tumor/*.fastq
+  hg19.fasta.gz
+  hg19.fasta.fai
+  OncoPanel_Hotspot_210_Designed.bed
+  hotspot_region_Ion_AmpliSeq_CHPv2_Hotspots.bed
+  Homopolymer_Hotspots_Example.bed
 ```
 
+Run `gzip -dk data/hg19.fasta.gz` once to unpack the reference.
 Skip decompression if data/hg19.fasta is already present.
 Keep the human sequencing data in private storage.
 
