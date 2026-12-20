@@ -6,8 +6,9 @@ import pandas as pd
 from openpyxl.styles import Alignment, Font, PatternFill
 from pyfaidx import Fasta
 
-from src.shared.common import load_config
+from src.shared.common import min_hp_length
 
+MIN_LENGTH = min_hp_length()
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data"
 OUTPUT = ROOT / "results" / "warmup"
@@ -16,7 +17,6 @@ OUTPUT.mkdir(parents=True, exist_ok=True)
 PANEL = DATA / "OncoPanel_Hotspot_210_Designed.bed"
 HOTSPOTS = DATA / "hotspot_region_Ion_AmpliSeq_CHPv2_Hotspots.bed"
 REFERENCE = DATA / "hg19.fasta"
-MIN_LENGTH = load_config()["homopolymers"]["min_length"]
 
 
 def read_bed(path):

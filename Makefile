@@ -34,7 +34,7 @@ BED     := $(DATA)/OncoPanel_Hotspot_210_Designed.bed
 MAIN_SRC := src/main/run.py src/shared/inputs.py src/main/counting.py src/main/observations.py src/main/annotations.py \
             src/main/screening.py src/main/cohort.py src/main/review.py src/main/stability.py src/main/report.py \
             src/main/workbook.py src/main/evidence.py
-NOTEBOOKS := notebooks/01_warmup.ipynb notebooks/02_main_task.ipynb notebooks/03_ml.ipynb
+NOTEBOOKS := $(sort $(wildcard notebooks/0*.ipynb))
 
 .PHONY: all warmup main alignment validation ml figures notebooks submission test \
         index align coverage metrics cohort popfreq classify review-package clean-main bio
@@ -46,7 +46,7 @@ all: warmup main alignment validation ml figures test
 
 # --- warm-up ----------------------------------------------------------------------------------------
 warmup: $(WARMUP)
-$(WARMUP): src/warmup/catalog.py
+$(WARMUP): src/warmup/catalog.py src/shared/common.py $(CONFIG)
 	$(PY) -m src.warmup.catalog
 
 main: $(MAIN)/COMPLETE.sha256
@@ -89,7 +89,11 @@ $(ALN)/variants_classified.tsv: $(ALN)/hp_metrics.tsv $(ALN)/hp_population_varia
 	$(PY) -m src.alignment.classify
 
 # --- validation: evidence, final classes, null calibration, false-negative benchmark ----------------
-validation: $(MAIN)/classification.tsv $(SUMMARY)/null_calibration.tsv $(SUMMARY)/fn_metrics.tsv
+.PHONY: paired-review
+paired-review:
+	$(PY) -m src.validation.pik3ca
+
+validation: paired-review $(MAIN)/classification.tsv $(SUMMARY)/null_calibration.tsv $(SUMMARY)/fn_metrics.tsv
 
 $(MAIN)/classification.tsv: $(MAIN)/COMPLETE.sha256 $(ALN)/variants_classified.tsv src/validation/finalize.py \
                             src/validation/final_calls.py src/validation/bam_review.py src/validation/summary.py
@@ -128,8 +132,18 @@ figures:
 	$(PY) -m src.ml.figures
 	$(PY) -m src.validation.figures
 
-notebooks: figures
+notebooks: figures audit
 	$(PY) -m nbconvert --to notebook --execute --inplace $(NOTEBOOKS)
+
+.PHONY: quick audit
+audit:
+	$(PY) -m src.validation.audit
+	$(PY) -m src.ml.short_runs
+	$(PY) -m src.validation.defense
+	$(PY) -c 'from src.validation.sensitivity import ranking; ranking()'
+
+quick: audit submission
+	$(PY) -m pytest -q tests
 
 submission:
 	$(PY) -m src.submission.build
@@ -147,7 +161,45 @@ test:
 	$(PY) -m pytest -q tests
 
 review-package:
+	$(PY) -m src.submission.reader
 	$(PY) -m src.submission.package
 
 clean-main:
 	rm -f $(MAIN)/COMPLETE.sha256 $(MAIN)/classification.tsv $(SUMMARY)/null_calibration.tsv $(SUMMARY)/fn_metrics.tsv
+
+.PHONY: jury-report jury-check jury-notebooks
+jury-report:
+	$(PY) -m src.paired_ap
+	@set -e; for part in src/final/s[1-6]_*.py; do $(PY) -m src.final.$$(basename "$$part" .py); done
+	$(PY) -m src.jury
+	$(PY) -m src.final.s7_discoveries_and_audit
+
+jury-check:
+	$(PY) -m pytest -q
+	$(PY) -m src.jury
+	cmp KEY_NUMBERS.tsv results/final/KEY_NUMBERS.tsv
+
+jury-notebooks:
+	$(PY) -m nbconvert --execute --to notebook --inplace --ExecutePreprocessor.timeout=600 notebooks/0*.ipynb
+
+.PHONY: ml-v2 recount release
+ml-v2: $(ML)/nested_metrics.tsv
+	@set -e; for wave in src/ml_v2/exp_wave*.py; do echo "$$wave"; $(PY) -m src.ml_v2.$$(basename "$$wave" .py); done
+	$(PY) -m src.ml_v2.predict_v2 --bed $(BED) -o results/ml_v2/panel_predictions_v2.tsv
+
+# Start in a fresh checkout. Never silently reuse per-sample BAMs.
+recount:
+	@test -z "$$(find results/bam -name '*.bam' 2>/dev/null)" || { echo 'Use a fresh checkout for recount'; exit 1; }
+	$(MAKE) -B main
+	$(MAKE) alignment
+	$(MAKE) validation ml
+	$(MAKE) ml-v2
+	$(MAKE) release
+
+release:
+	$(PY) -m src.bio.annotation --offline
+	$(MAKE) audit submission
+	$(MAKE) jury-report
+	$(MAKE) jury-notebooks
+	$(MAKE) jury-check
+	$(MAKE) review-package

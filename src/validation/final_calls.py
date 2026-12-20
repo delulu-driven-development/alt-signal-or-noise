@@ -94,7 +94,7 @@ def detect(r):
         return "high_background", "Low", flags + ["high_background"]
 
     level = "High"
-    if r.q20_depth < 30:
+    if pd.isna(r.q20_depth) or r.q20_depth < 30:
         level, flags = "Moderate", flags + ["insufficient_q20_depth"]
     elif r.q20_vaf == 0:
         level, flags = "Low", flags + ["no_q20_support"]
@@ -105,7 +105,8 @@ def detect(r):
         else:
             flags.append("alignment_concordant")
     if truthy(r.get("qc_flag")):
-        level, flags = weaker(level, "Moderate"), flags + ["sample_qc_warning"]
+        cap = "Low" if "insufficient_q20_depth" in flags else "Moderate"
+        level, flags = weaker(level, cap), flags + ["sample_qc_warning"]
     if truthy(r.get("ambiguous9")):
         level, flags = weaker(level, "Moderate"), flags + ["ambiguous_locus"]
     return "signal", level, flags

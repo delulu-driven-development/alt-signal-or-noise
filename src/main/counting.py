@@ -8,7 +8,7 @@ import ahocorasick
 import pandas as pd
 from pyfaidx import Fasta
 
-from src.shared.inputs import load_sites, root
+from src.shared.inputs import load_sites, reference_path
 
 
 @dataclass
@@ -24,7 +24,7 @@ def panel():
     sites = load_sites()
     anchors = []
     patterns = defaultdict(list)
-    with Fasta(str(root / "data/hg19.fasta")) as genome:
+    with Fasta(str(reference_path())) as genome:
         for i, r in sites.iterrows():
             chrom = genome[r.chromosome]
             left = str(chrom[r.start - 9 : r.start]).upper()

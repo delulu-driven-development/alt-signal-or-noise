@@ -30,3 +30,7 @@ tzdata==2026.6
 xlsxwriter==3.3.7
 catboost==1.2.10
 optuna==5.1.0
+ipython==9.19.1
+joblib==1.6.0
+mistune==3.4.0
+statsmodels==0.15.0

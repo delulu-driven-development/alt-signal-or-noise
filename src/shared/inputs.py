@@ -10,6 +10,10 @@ root = Path(__file__).resolve().parents[2]
 out = root / "results/main"
 
 
+def reference_path():
+    return Path(os.getenv("ALT_DATA_DIR", root / "data")) / "hg19.fasta"
+
+
 def fastq_files():
     fastq_dir = Path(os.environ.get("ALT_FASTQ_DIR", root / "data"))
     return sorted(fastq_dir.glob("*/*.fastq"))

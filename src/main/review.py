@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 from pyfaidx import Fasta
 
-from src.shared.inputs import root
+from src.shared.inputs import reference_path
 
 
 def align_review(review, files):
@@ -15,7 +15,7 @@ def align_review(review, files):
 
     paths = {p.stem: p for p in files}
     result = []
-    with Fasta(str(root / "data/hg19.fasta")) as genome:
+    with Fasta(str(reference_path())) as genome:
         for row in review.itertuples():
             chrom = genome[row.chrom]
             left = str(chrom[row.start - 12 : row.start]).upper()

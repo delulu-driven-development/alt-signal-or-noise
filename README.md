@@ -1,3 +1,9 @@
+## ALT · Reviewing the results
+
+[Offline jury report](results/ALT.html) · [20 charts in PNG and SVG](results/exhibits/)
+
+Start with the [final results](notebooks/04_final_results.ipynb), [methods](METHODOLOGY.md) and [reproduction guide](REPRODUCIBILITY.md). See the [model comparison](notebooks/05_ml_v2_experiments.ipynb).
+
 # ALT — Signal or Noise? Homopolymer Artifacts in a Cancer Sequencing Panel
 
 Winter Omics Hackathon 2026 · Kyiv School of Economics · task by ALT
@@ -7,18 +13,20 @@ homopolymer of a 210-amplicon panel and every one of 67 samples (38 tumor, 29 bl
 run length in the reads differs from hg19, rank the least stable regions, and classify every observed length
 change as **noise**, **germline**, **somatic** or **unresolved**. A bonus model predicts noisy runs from sequence alone.
 
+[Methods and sensitivity checks](METHODOLOGY.md)
+
 <!-- SUMMARY-START -->
 
 ## Summary
 
 - **Panel:** 1393 complete homopolymers ≥ 3 bp in 210 amplicons; 1370 measurable in ≥ 10 of 67 samples.
-- **Noise grows with run length:** median wrong-length reads 0.6% at 3 bp, 9.7% at 6 bp, 32.8% at 8 bp, 96.0% at 14 bp.
+- **Non-reference fraction by run length:** median across ranked loci 0.6% at 3 bp, 9.7% at 6 bp, 32.8% at 8 bp, 96.0% at 14 bp.
 - **Region reliability:** stable 1248, consistently unstable 58, quality sensitive 40, potentially unstable 24, insufficient coverage 23.
 - **Classification of 158,306 observed length changes:** germline 1, noise 157,175, somatic 4, unresolved 1,126. Unresolved includes every low-coverage observation: low coverage is never called noise.
-- **Calls:** PTEN A6 +1 in blood VP_4251 → **germline** (Moderate; VAF 49.1%); IDH2 G3 +1 in tumor B340 → **somatic** (Low; VAF 13.6%); PIK3CA T6 -1 in tumor B340 → **somatic** (Moderate; VAF 13.1%); MET T4 +1 in tumor B340 → **somatic** (Low; VAF 12.0%); PIK3CA C5 -1 in tumor B340 → **somatic** (Moderate; VAF 8.6%). Origin is predicted: the cohort has no matched normals.
+- **Candidate origins:** PTEN A6 +1 in blood VP_4251 → **germline** (Moderate; VAF 49.1%); IDH2 G3 +1 in tumor B340 → **somatic** (Low; VAF 13.6%); PIK3CA T6 -1 in tumor B340 → **somatic** (Low; VAF 13.1%); MET T4 +1 in tumor B340 → **somatic** (Low; VAF 12.0%); PIK3CA C5 -1 in tumor B340 → **somatic** (Low; VAF 8.6%). No matched normals are available. All four tumor candidates come from one QC-flagged sample.
 - **Calibrated statistics (three null scenarios):** blocks with false BH hits 255/1290 with the plug-in background → 29/1290 with the calibrated one (known parameters: 10/1290).
-- **Detection limit (synthetic):** 31% of 5% and 56% of 10% VAF signals retained; false calls 0.28%.
-- **ML (bonus):** strand ρ 0.58 (3-mers 0.13), AUROC 0.75 for ≥ 5% noise in 3–5-mers; linear calibration cuts ECE 0.0067 → 0.0014.
+- **Synthetic review retention:** 31% of 5% and 56% of 10% VAF signals retained; false calls 0.28%.
+- **ML (bonus):** strand ρ 0.58 (3-mers 0.13), AUROC 0.75 for ≥ 5% noise in 3–5-mers; linear calibration misses 59.4% of unstable cases at 5%.
 
 ### Official results
 
@@ -32,27 +40,41 @@ change as **noise**, **germline**, **somatic** or **unresolved**. A bonus model 
 
 ### Top-10 unstable homopolymers
 
-|   # | Gene   | Run | Locus (hg19, 1-based) | Median | 95% CI      | Mean ± SD     |   CV | Category              |
-| --: | ------ | --- | --------------------- | -----: | ----------- | ------------- | ---: | --------------------- |
-|   1 | ERBB4  | A14 | chr2:212578380        |  96.0% | 94.7%–96.9% | 94.7% ± 4.1%  | 0.04 | consistently unstable |
-|   2 | NPM1   | T13 | chr5:170837514        |  85.4% | 82.9%–88.1% | 84.5% ± 5.8%  | 0.07 | consistently unstable |
-|   3 | ERBB4  | T3  | chr2:212652764        |  47.3% | 46.0%–48.3% | 46.5% ± 9.0%  | 0.19 | consistently unstable |
-|   4 | ATM    | T8  | chr11:108204734       |  45.6% | 44.1%–48.0% | 46.3% ± 7.0%  | 0.15 | consistently unstable |
-|   5 | STK11  | G3  | chr19:1220545         |  43.5% | 42.4%–47.0% | 47.0% ± 13.7% | 0.29 | consistently unstable |
-|   6 | ATM    | T8  | chr11:108204718       |  39.5% | 37.5%–40.4% | 39.3% ± 5.0%  | 0.13 | consistently unstable |
-|   7 | PDGFRA | G4  | chr4:55144124         |  37.9% | 36.4%–40.6% | 35.3% ± 8.3%  | 0.24 | consistently unstable |
-|   8 | FLT3   | G3  | chr13:28602369        |  36.2% | 35.4%–38.4% | 36.8% ± 6.8%  | 0.18 | consistently unstable |
-|   9 | KDR    | G3  | chr4:55955104         |  31.1% | 30.0%–32.8% | 32.3% ± 5.8%  | 0.18 | consistently unstable |
-|  10 | ATM    | T3  | chr11:108225625       |  28.5% | 27.0%–30.8% | 28.7% ± 8.1%  | 0.28 | consistently unstable |
+|   # | Gene   | Run | Locus (hg19, 1-based) | Median | 95% CI      | Forward | Reverse | Category              |
+| --: | ------ | --- | --------------------- | -----: | ----------- | ------- | ------: | --------------------- |
+|   1 | ERBB4  | A14 | chr2:212578380        |  96.0% | 94.7%–96.9% | 100.0%  |   96.4% | consistently unstable |
+|   2 | NPM1   | T13 | chr5:170837514        |  85.4% | 82.9%–88.1% | 81.8%   |  100.0% | consistently unstable |
+|   3 | ERBB4  | T3  | chr2:212652764        |  47.3% | 46.0%–48.3% | 82.9%   |    0.6% | consistently unstable |
+|   4 | ATM    | T8  | chr11:108204734       |  45.6% | 44.1%–48.0% | 35.4%   |   54.9% | consistently unstable |
+|   5 | STK11  | G3  | chr19:1220545         |  43.5% | 42.4%–47.0% | 13.2%   |   70.7% | consistently unstable |
+|   6 | ATM    | T8  | chr11:108204718       |  39.5% | 37.5%–40.4% | 42.5%   |   37.0% | consistently unstable |
+|   7 | PDGFRA | G4  | chr4:55144124         |  37.9% | 36.4%–40.6% | 1.0%    |   84.1% | consistently unstable |
+|   8 | FLT3   | G3  | chr13:28602369        |  36.2% | 35.4%–38.4% | 0.4%    |   65.7% | consistently unstable |
+|   9 | KDR    | G3  | chr4:55955104         |  31.1% | 30.0%–32.8% | 0.1%    |   70.9% | consistently unstable |
+|  10 | ATM    | T3  | chr11:108225625       |  28.5% | 27.0%–30.8% | 38.5%   |    3.0% | consistently unstable |
 
 <!-- SUMMARY-END -->
 
+## Reading the notebooks
+
+1. [Catalogue](notebooks/01_warmup.ipynb) compares complete runs with the eight partial overlaps.
+2. [Cohort](notebooks/02_main_task.ipynb) separates directional errors, sample QC and evidence for origin. The [case table](results/main_summary/case_review.tsv) uses BED starts. The ranking graph also uses zero-based BED starts.
+3. [Prediction](notebooks/03_ml.ipynb) compares ranking at fixed review budgets. [Short-run results](results/ml/short_metrics.tsv) use averaged held-out scores. The residual experiment is exploratory and leaves the deployed model unchanged.
+
+4. [ALT summary](notebooks/04_final_results.ipynb) checks the denominators, sample influence and simulated false calls.
+5. [ML experiments](notebooks/05_ml_v2_experiments.ipynb) shows all 71 experiments and compares E61 and E82.
+
+The prediction column `risk` now reports Low, Moderate, High or Very high predicted risk. Thresholds and numeric scores are unchanged. Rebuild the analysis panels with `make audit` using the saved sample tables and uncompressed reference. Run `make notebooks` to execute the notebooks.
+
 ## Quick start
 
+Use `make recount` in a fresh private checkout for a full rerun including ML v2. Use `make jury-check` for existing results. See [reproduction instructions](REPRODUCIBILITY.md).
+
 ```sh
-python -m venv .venv && .venv/bin/pip install -r requirements.txt
+python3.13 -m venv .venv && .venv/bin/pip install -r requirements.txt
 git lfs pull && gzip -dk data/hg19.fasta.gz     # keep the uncompressed reference in data/
-make all DATA=data                              # the complete analysis, ~1 h on 16 cores
+make quick                                      # rebuild audit and submission from cached tables, run tests
+make recount                                    # fresh FASTQ, baseline models, ML v2 and jury package
 make test                                       # pytest (python -m pytest -q tests)
 ```
 
@@ -82,7 +104,7 @@ results/
 ├── ml/              noise model, validation and calibration
 ├── figures/         warmup/ · main/ · ml/ · validation/
 └── submission/      hotspots.bed · regions.tsv · classification.tsv · candidate_evidence.tsv
-notebooks/           01_warmup · 02_main_task · 03_ml (executed)
+notebooks/           01_warmup · 02_main_task · 03_ml · 04_final_results · 05_ml_v2_experiments
 src/                 analysis code, one package per stage; run with python -m src.<stage>.<module>
 ├── shared/          paths, config, inputs and plot style used by every stage
 ├── warmup/          homopolymer catalogue
@@ -126,6 +148,8 @@ Keep the human sequencing data in private storage.
 - Additional annotation: CHP2 hotspot regions
 
 ### Methodology
+
+ALT clarified that the threshold includes 3 bp. The 967 triplets belong to the primary analysis.
 
 A homopolymer is defined as a maximal continuous run
 of at least three identical A, C, G or T nucleotides
@@ -252,7 +276,8 @@ correction over the whole family (skipped eligible tests count as p = 1). See
 **Confidence** is graded separately for the signal and for its origin (High / Moderate / Low / Insufficient);
 `confidence` is the weaker of the two. Signal confidence drops with missing or contradicting Q20 support,
 exact-flank vs alignment VAF differing > 2×, a sample QC warning or an ambiguous hg19 locus. Unpaired somatic
-calls are at most Moderate. `evidence_flags` lists every reason. Low coverage is never called noise.
+calls are at most Moderate. A post-hoc rule caps signal confidence at Low when a sample QC warning
+coincides with fewer than 30 local Q20 reads. `evidence_flags` lists every reason. Low coverage is never called noise.
 
 [candidate_evidence.tsv](results/main_summary/candidate_evidence.tsv) lists selected candidates with the
 exact-flank VAF, the alignment VAF, Q20 support, background, q-value, class, confidence and main limitation,
@@ -260,16 +285,34 @@ including signals seen by one method only.
 
 ### Interpretation
 
-- Homopolymer length errors are overwhelmingly technical and predictable: noise rises steeply with run length,
-  deletions outnumber insertions, and runs ≥ 8 bp are beyond reliable indel calling on this chemistry.
-- The main trap is single-direction artifacts: some G4 runs lose a base on one read direction in most reads,
-  so their total VAF looks like a heterozygous variant. They are noise.
-- ERBB4 A14 and NPM1 T13 mix machine error with real population length alleles (gnomAD v2.1 genomes).
-- The PTEN A6 insertion in a blood sample (ClinVar pathogenic allele, ~50% VAF on both directions) is a
-  germline call that needs orthogonal confirmation before any clinical use.
-- The tumor calls cluster in one sample with an outlier burden; two PIK3CA deletions share reads and are not
-  independent; MET has no Q20 support. Together this suggests, but does not establish, mismatch-repair
-  deficiency (test MSI status).
+- The ranking measures disagreement with hg19. Technical error and biological variation both contribute.
+  The 14 bp and 13 bp groups each contain just one locus. Their high rates warrant review of ERBB4 and
+  NPM1 individually, particularly given the population length alleles at these loci.
+- PTEN A6 +1 in blood has 195/397 supporting reads across both directions, compatible with heterozygosity.
+  The nine-base flanks are ambiguous and no reads pass the local Q20 filter. Origin remains unconfirmed.
+- B340 has 67 outlier loci among 1,254 eligible sites. IDH2 and MET have zero alternate observations
+  among 176 and 132 Q20 reads respectively. IDH2 also differs between exact flanks (13.6%) and
+  alignment (40.2%). These are low-confidence candidates. The cluster alone cannot establish MSI status.
+
+### Do the two PIK3CA deletions occur together?
+
+[Joint FASTQ counts](results/main_summary/pik3ca_joint.tsv) use exact nine-base flanks at both sites
+on the same read in genomic order. Only reads with an unambiguous orientation and unique matches qualify.
+The C5 and T6 columns count one-base deletions. Other lengths count as absence of that specific deletion.
+
+| Group        | Joint depth | Both deletions | Fraction | Expected count under independence |
+| ------------ | ----------: | -------------: | -------: | --------------------------------: |
+| B340         |       1,176 |             20 |    1.70% |                             10.97 |
+| Other tumors |      97,945 |            391 |    0.40% |                             91.72 |
+| Blood        |      19,554 |             85 |    0.43% |                             19.01 |
+
+In B340, 71 reads carry only the C5 deletion, 121 only the T6 deletion and 964 neither.
+Both deletions occur on four forward and sixteen reverse reads. The higher joint fraction in B340
+also reflects higher marginal deletion rates. For each sample and direction, the independence
+benchmark is the product of the two deletion counts divided by joint depth, then summed across strata.
+Co-occurrence exceeds this benchmark in all three groups. Shared support alone is weak evidence for a
+tumor-specific haplotype. This post-hoc comparison uses pooled reads, without assuming independent
+molecules or matched controls. Reproduce with `make paired-review` (also included in `make validation`).
 
 ## Independent validation
 
@@ -307,8 +350,9 @@ including signals seen by one method only.
   three repeats; five further split seeds; nested CV with inner tuning; amplicon bootstrap intervals.
 - **Calibration** ([calibration.py](src/ml/calibration.py)): the raw locus prediction can underestimate noise. Four calibrators were compared with nested, amplicon-grouped validation (inner OOF
   fit, outer evaluation): none, linear, logit-linear and isotonic. The lowest expected calibration error wins;
-  `pred_noise` and the risk classes (reliable < 2%, moderate < 5%, risky < 15%, unreliable) use the calibrated
-  value, `pred_noise_raw` keeps the uncalibrated ranking.
+  `pred_noise` and the risk classes (low < 2%, moderate < 5%, high < 15%, very high ≥ 15%) use the calibrated
+  value, `pred_noise_raw` keeps the uncalibrated ranking. Linear calibration lowers ECE from 0.0067 to 0.0014
+  but raises MAE from 0.0094 to 0.0118. At 5%, missed positives change from 59.7% to 59.4%.
 - **Use.** `python -m src.ml.predict --bed new_panel.bed -o predictions.tsv`, or
   `NoiseModel.load().predict_sequence("...")`.
 - **Limits.** One panel and one chemistry; the model explains part of the strand-specific noise of short runs.

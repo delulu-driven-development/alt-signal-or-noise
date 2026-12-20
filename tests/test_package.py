@@ -54,3 +54,32 @@ def test_notebook_project_imports():
                         module = import_module(statement.module)
                         if not hasattr(module, alias.name):
                             import_module(f"{statement.module}.{alias.name}")
+
+
+def test_result_alias(tmp_path):
+    from src.shared.common import link_result
+
+    source = tmp_path / "primary.tsv"
+    target = tmp_path / "export" / "alias.tsv"
+    target.parent.mkdir()
+    source.write_text("initial")
+    target.write_text("stale")
+    link_result(source, target)
+    link_result(source, target)
+    assert target.is_symlink() and not target.readlink().is_absolute()
+    source.write_text("updated")
+    assert target.read_text() == "updated"
+
+
+def test_min_hp_length(tmp_path):
+    from unittest import TestCase
+    from src.shared.common import min_hp_length
+
+    config = tmp_path / "config.yaml"
+    for value in ("4", "0", "-1", "true", "3.5", "'4'"):
+        config.write_text(f"data_dir: data\nhomopolymers:\n  min_length: {value}\n")
+        if value == "4":
+            assert min_hp_length(config) == 4
+        else:
+            with TestCase().assertRaisesRegex(ValueError, "min_length"):
+                min_hp_length(config)

@@ -1,0 +1,5 @@
+B2_vaf_strand	germline	noise	somatic	unresolved
+germline_like	1	80	0	1
+noise	0	155162	0	234
+somatic_like	0	1933	4	4
+unresolved	0	0	0	887
