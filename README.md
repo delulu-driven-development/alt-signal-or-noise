@@ -154,16 +154,6 @@ The independent groupby scan verifies all 1,393 intervals against the BED and re
 
 Install dependencies:
 
-<<<<<<< HEAD
-
-- **Межі амплікона.** Якщо повтор продовжується за межами амплікона в hg19, його виключаємо повністю, навіть коли всередині є три або більше однакових основ. Повний повтор може починатися чи закінчуватися точно на межі. Фрагменти різних ампліконів не об’єднуємо.
-- **Координати.** BED і внутрішні таблиці рахують з 0 (полуінтервал `[start, end)`). VCF, gnomAD і dbSNP рахують з 1. Перерахунок робиться лише через `src/utils/genome.py`.
-- **Дублікати не прибираємо.** В ампліконному секвенуванні однакові риди — норма.
-- **Довжину гомополімера рахуємо безпосередньо в риді**, а не за позицією індела в CIGAR. Враховуються лише риди, що повністю перекривають гомополімер із «якорем» ≥ N баз з кожного боку (N задається в `config.yaml`).
-- **Пороги** (мінімальна глибина, межі VAF, рівень значущості) зберігаються лише в `config/config.yaml`, не в коді.
-- # **Таблиці** читаються й записуються через `src/utils/io.py`, щоб схема колонок була однакова в усіх скриптах.
-      python -m pip install -r requirements.txt
-
 Run:
 
     python -m src.warmup.catalog
@@ -343,4 +333,3 @@ what each length change would do _if it were real_. It annotates every locus × 
   alignment-based counting is used as an independent check, not as ground truth.
 - Population annotation: gnomAD v2.1 (exomes + genomes) cache, UCSC snp151Common and an archived dbSNP/gnomAD
   snapshot; conflicting sources are flagged and left unresolved. A missing frequency does not prove rarity.
-  > > > > > > > 17a667687e6f9fe26365800181b14648f5193d29
