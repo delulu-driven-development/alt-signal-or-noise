@@ -1,0 +1,25 @@
+family	scenario	ranked	unstable	spearman_vs_base	jaccard_unstable	flipped_in	flipped_out	top10_overlap	top20_overlap	top50_overlap	note
+baseline	baseline (median, depth>=30, all 67 samples)	1370	103	1.0	1.0	0	0	10	20	50	
+sample set	exclude B340	1370	102	0.9994635268271944	0.9902912621359223	0	1	10	20	50	
+sample set	exclude all 4 QC-flagged samples (B340, VP_3434, B356, VP_3144)	1370	103	0.998745686171136	0.9807692307692307	1	1	10	19	50	
+sample set	tumor only (38)	1368	87	0.971515407739505	0.8095238095238095	2	18	10	18	46	
+sample set	blood only (29)	1346	219	0.8776680267355454	0.4349775784753363	122	4	6	14	38	
+sample set	drop one of each repeat pair (B351_26, B355)	1370	105	0.9992626082947176	0.9809523809523809	2	0	10	19	49	
+depth filter	min depth 10	1388	105	0.997335266336183	0.9903846153846154	1	0	10	20	50	
+depth filter	min depth 50	1363	103	0.9957761586741031	0.9902912621359223	1	0	9	19	48	
+depth filter	min depth 100	1349	101	0.9938229705392133	0.9900990099009901	1	0	9	17	46	
+depth filter	min depth 200	1314	98	0.9937816220402944	0.9696969696969697	2	1	8	16	44	
+aggregation	aggregation: mean	1370	143	0.9411210441430788	0.7202797202797203	40	0	10	20	46	
+aggregation	aggregation: 10% trimmed mean	1370	132	0.954982747084764	0.7803030303030303	29	0	10	20	46	
+aggregation	aggregation: 75th percentile	1370	219	0.9032971292475103	0.4703196347031963	116	0	9	18	39	
+aggregation	aggregation: pooled reads (sum nonref / sum depth)	1370	120	0.9620443799045181	0.8278688524590164	19	2	10	20	46	
+definition	measure: deletions only	1370	65	0.6946204094531211	0.6310679611650486	0	38	9	17	44	threshold 5% on deletion fraction
+definition	measure: insertions only	1370	18	0.6118712896473972	0.17475728155339806	0	85	2	7	21	threshold 5% on insertion fraction
+definition	measure: flank-7 reads	1384	107	0.9616652159981351	0.9351851851851852	5	2	9	17	47	
+definition	measure: Q20 reads (>=30 Q20 reads/sample)	1305	13	0.571931384514086	0.1864406779661017	2	46	5	8	14	only loci with >=10 samples; long runs drop out
+threshold	threshold 2%	1370	280	1.0	0.3678571428571429	177	0	10	20	50	same statistic, different cut-off
+threshold	threshold 3%	1370	189	1.0	0.544973544973545	86	0	10	20	50	same statistic, different cut-off
+threshold	threshold 10%	1370	44	1.0	0.42718446601941745	0	59	10	20	50	same statistic, different cut-off
+threshold	threshold 20%	1370	21	1.0	0.20388349514563106	0	82	10	20	50	same statistic, different cut-off
+leave-one-sample-out (67 runs): worst case	min over runs	1370	102	0.998713266621988	0.9902912621359223	0	1	10	19	49	most influential sample: B301
+random half of samples (300 draws, stratified by tissue): median	median over draws	1365	103	0.9893833647594443	0.9615384615384616	2	2	10	19	49	5th percentile Jaccard 0.93

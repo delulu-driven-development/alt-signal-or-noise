@@ -1,0 +1,5 @@
+B1_naive_vaf	germline	noise	somatic	unresolved
+germline_like	1	572	0	6
+noise	0	148331	0	205
+somatic_like	0	8272	4	28
+unresolved	0	0	0	887

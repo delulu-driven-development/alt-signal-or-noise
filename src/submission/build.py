@@ -65,23 +65,23 @@ def summary_block():
         "## Summary",
         "",
         f"- **Panel:** {len(prim)} complete homopolymers ≥ 3 bp in 210 amplicons; {len(ranked)} measurable in ≥ 10 of 67 samples.",
-        f"- **Noise grows with run length:** median wrong-length reads {pct(by_len.get(3))} at 3 bp, "
+        f"- **Non-reference fraction by run length:** median across ranked loci {pct(by_len.get(3))} at 3 bp, "
         f"{pct(by_len.get(6))} at 6 bp, {pct(by_len.get(8))} at 8 bp, {pct(by_len.get(14))} at 14 bp.",
         f"- **Region reliability:** " + ", ".join(f"{k.replace('_', ' ')} {v}" for k, v in cats.items()) + ".",
         f"- **Classification of {int(cls.sum()):,} observed length changes:** "
         + ", ".join(f"{k} {int(v):,}" for k, v in cls.items())
         + ". Unresolved includes every low-coverage observation: low coverage is never called noise.",
-        f"- **Calls:** {call_text}. Origin is predicted: the cohort has no matched normals.",
+        f"- **Candidate origins:** {call_text}. No matched normals are available. All four tumor candidates come from one QC-flagged sample.",
         f"- **Calibrated statistics (three null scenarios):** blocks with false BH hits "
         f"{int(nulls.loc['Fitted', 'blocks_with_hits'])}/{int(nulls.loc['Fitted', 'blocks'])} with the plug-in "
         f"background → {int(nulls.loc['Calibrated', 'blocks_with_hits'])}/{int(nulls.loc['Calibrated', 'blocks'])} "
         f"with the calibrated one (known parameters: {int(nulls.loc['Known', 'blocks_with_hits'])}/{int(nulls.loc['Known', 'blocks'])}).",
-        f"- **Detection limit (synthetic):** {pct(fn.loc[0.05, 'review_retention'], 0)} of 5% and "
+        f"- **Synthetic review retention:** {pct(fn.loc[0.05, 'review_retention'], 0)} of 5% and "
         f"{pct(fn.loc[0.10, 'review_retention'], 0)} of 10% VAF signals retained; false calls "
         f"{pct(fn.false_positive_rate_call.iloc[0], 2)}.",
         f"- **ML (bonus):** strand ρ {cv.spearman_strand:.2f} (3-mers {cv.spearman_strand_3mer:.2f}), "
         f"AUROC {cv.auroc_unstable_3_5:.2f} for ≥ 5% noise in 3–5-mers; {chosen.replace('_', ' ')} calibration "
-        f"cuts ECE {cal.loc['none', 'ece']:.4f} → {cal.loc[chosen, 'ece']:.4f}.",
+        f"misses {pct(cal.loc[chosen, 'missed_unstable_5pct'])} of unstable cases at 5%.",
         "",
         "### Official results",
         "",
@@ -95,14 +95,14 @@ def summary_block():
         "",
         "### Top-10 unstable homopolymers",
         "",
-        "| # | Gene | Run | Locus (hg19, 1-based) | Median | 95% CI | Mean ± SD | CV | Category |",
+        "| # | Gene | Run | Locus (hg19, 1-based) | Median | 95% CI | Forward | Reverse | Category |",
         "|---:|---|---|---|---:|---|---|---:|---|",
     ]
     for r in ranked.head(10).itertuples():
         lines.append(
             f"| {int(r.primary_rank)} | {r.gene} | {r.base}{int(r.length)} | {r.chrom}:{r.start + 1} | "
             f"{pct(r.median_nonref)} | {pct(r.median_lo)}–{pct(r.median_hi)} | "
-            f"{pct(r.mean_nonref)} ± {pct(r.sd_nonref)} | {r.cv_nonref:.2f} | {r.region_category.replace('_', ' ')} |"
+            f"{pct(r.forward_median)} | {pct(r.reverse_median)} | {r.region_category.replace('_', ' ')} |"
         )
     return "\n".join(lines) + "\n"
 

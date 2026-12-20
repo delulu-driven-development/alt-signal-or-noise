@@ -8,7 +8,6 @@ blood	unresolved	Low	12
 tumor	noise	High	86757
 tumor	noise	Low	895
 tumor	noise	Moderate	3284
-tumor	somatic	Low	2
-tumor	somatic	Moderate	2
+tumor	somatic	Low	4
 tumor	unresolved	Insufficient	301
 tumor	unresolved	Low	46

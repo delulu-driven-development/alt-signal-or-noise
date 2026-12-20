@@ -3,7 +3,7 @@ from collections import defaultdict
 import ahocorasick
 import pandas as pd
 from pyfaidx import Fasta
-from src.shared.inputs import root
+from src.shared.inputs import reference_path, root
 
 
 def reverse(s):
@@ -14,7 +14,7 @@ def audit():
     sites = pd.read_csv(root / "results/warmup/homopolymers.csv")
     patterns = defaultdict(list)
     counts = [0] * len(sites)
-    with Fasta(str(root / "data/hg19.fasta"), as_raw=True, sequence_always_upper=True) as ref:
+    with Fasta(str(reference_path()), as_raw=True, sequence_always_upper=True) as ref:
         for i, r in sites.iterrows():
             chrom = ref[r.chromosome]
             a, b = chrom[r.start-9:r.start], chrom[r.end:r.end+9]

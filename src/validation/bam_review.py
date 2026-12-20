@@ -7,7 +7,7 @@ from pathlib import Path
 import pandas as pd
 import pysam
 
-from src.shared.inputs import fastq_files, out, root
+from src.shared.inputs import reference_path, fastq_files, out, root
 
 
 def compare_ids(row, fastq, genome, bam):
@@ -75,7 +75,7 @@ def main():
 def verify(table):
     files = fastq_files()
     rows = []
-    with pysam.FastaFile(str(root / "data/hg19.fasta")) as genome:
+    with pysam.FastaFile(str(reference_path())) as genome:
         for row in table.itertuples():
             (fastq,) = [
                 p

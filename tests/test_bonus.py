@@ -87,9 +87,30 @@ def test_saved_model_reproduces_panel():
 
 def test_screening_boundaries():
     assert [risk(x) for x in (0, 0.02, 0.05, 0.15)] == [
-        "reliable",
-        "moderate",
-        "risky",
-        "unreliable",
+        "Low predicted risk",
+        "Moderate predicted risk",
+        "High predicted risk",
+        "Very high predicted risk",
     ]
     assert NoiseModel.load().predict_sequence("ACGTACGT").empty
+
+
+def test_review_budget_invariant_to_order_of_ties():
+    from src.ml.short_runs import budget
+    import numpy as np
+    for truth in [[1, 0, 1, 0], [0, 1, 1, 0]]:
+        np.testing.assert_allclose(budget([5, 5, 4, 3], truth), [.5, 1, 2, 2])
+
+
+def test_short_run_review():
+    from src.ml.short_runs import ML
+    from sklearn.metrics import average_precision_score
+    import pandas as pd
+    import pytest
+    short = pd.read_table(ML / "short_oof.tsv")
+    assert short.hp_id.is_unique and short.length.between(3, 5).all()
+    assert short.positive.eq(short.noise_tumor.ge(.05)).all()
+    scores = pd.read_table(ML / "short_metrics.tsv").query("scope == 'short'")
+    for row in scores.itertuples():
+        assert row.AP == pytest.approx(average_precision_score(short.positive, short[row.model]))
+        assert 0 <= row.top40 <= row.top100 <= row.top200 <= row.positives

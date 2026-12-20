@@ -26,13 +26,13 @@ BASE = "ACGT"
 
 def risk(p: float) -> str:
     return (
-        "reliable"
+        "Low predicted risk"
         if p < 0.02
-        else "moderate"
+        else "Moderate predicted risk"
         if p < 0.05
-        else "risky"
+        else "High predicted risk"
         if p < 0.15
-        else "unreliable"
+        else "Very high predicted risk"
     )
 
 

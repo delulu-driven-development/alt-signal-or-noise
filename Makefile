@@ -89,7 +89,11 @@ $(ALN)/variants_classified.tsv: $(ALN)/hp_metrics.tsv $(ALN)/hp_population_varia
 	$(PY) -m src.alignment.classify
 
 # --- validation: evidence, final classes, null calibration, false-negative benchmark ----------------
-validation: $(MAIN)/classification.tsv $(SUMMARY)/null_calibration.tsv $(SUMMARY)/fn_metrics.tsv
+.PHONY: paired-review
+paired-review:
+	$(PY) -m src.validation.pik3ca
+
+validation: paired-review $(MAIN)/classification.tsv $(SUMMARY)/null_calibration.tsv $(SUMMARY)/fn_metrics.tsv
 
 $(MAIN)/classification.tsv: $(MAIN)/COMPLETE.sha256 $(ALN)/variants_classified.tsv src/validation/finalize.py \
                             src/validation/final_calls.py src/validation/bam_review.py src/validation/summary.py
@@ -128,8 +132,18 @@ figures:
 	$(PY) -m src.ml.figures
 	$(PY) -m src.validation.figures
 
-notebooks: figures
+notebooks: figures audit
 	$(PY) -m nbconvert --to notebook --execute --inplace $(NOTEBOOKS)
+
+.PHONY: quick audit
+audit:
+	$(PY) -m src.validation.audit
+	$(PY) -m src.ml.short_runs
+	$(PY) -m src.validation.defense
+	$(PY) -c 'from src.validation.sensitivity import ranking; ranking()'
+
+quick: audit submission
+	$(PY) -m pytest -q tests
 
 submission:
 	$(PY) -m src.submission.build

@@ -114,3 +114,49 @@ def test_ml_calibrators():
         assert np.all(np.diff(out) >= -1e-12)  # monotone
     iso = apply_calibrator(fit_calibrator("isotonic", pred, obs), pred)
     assert np.abs(iso - obs).mean() < np.abs(pred - obs).mean()
+
+
+def test_qc_and_insufficient_quality_cap():
+    assert detect(row(qc_flag=True, q20_depth=29))[1] == "Low"
+    assert detect(row(qc_flag=True, q20_depth=30))[1] == "Moderate"
+    assert detect(row(qc_flag=False, q20_depth=29))[1] == "Moderate"
+
+
+def test_context_excludes_unranked_and_small_groups():
+    from src.validation.audit import context
+    d = pd.DataFrame(dict(length=[3]*6+[8], median_nonref=[.01]*4+[.4, .8, .9],
+                          primary_rank=[5, 4, 3, 2, 1, np.nan, 6],
+                          strand_gap=[0]*4+[.4, 0, 0], direction_warning=False))
+    r = context(d)
+    assert r.loc[4, "pattern"] == "strand gap"
+    assert r.loc[4, "excess"] == pytest.approx(.39)
+    assert r.excess_rank.iloc[5:].isna().all()
+
+
+def test_audit_totals():
+    from src.validation.audit import SUMMARY
+    read = lambda name: pd.read_table(SUMMARY / (name + ".tsv"))
+    counts = read("vaf_comparison")
+    assert counts.observations.sum() == read("final_classes").observations.sum()
+    assert counts.loc[counts.balanced & counts.band.eq("het_like"), "observations"].sum() == len(read("balanced_het"))
+    assert (read("long_runs").median_nonmodal <= read("long_runs").median_nonref + 1e-12).all()
+    edges = read("clipped_runs")
+    assert (edges.full_length > edges.clipped_length).all()
+    ml = read("ml_review")
+    assert np.allclose(ml.tp / ml.positives, ml.recall)
+
+
+def test_case_cards_and_q20_summary():
+    from src.validation.audit import SUMMARY
+    cases = pd.read_table(SUMMARY / "case_review.tsv")
+    assert set(cases.final_class) == {"germline", "somatic", "noise", "unresolved"}
+    assert np.allclose(cases.alternate / cases.depth, cases.vaf)
+    assert cases.q20_vaf.isna().equals(cases.q20_depth.lt(30))
+    regions = pd.read_table(SUMMARY / "regions.tsv")
+    top = regions.nsmallest(20, "primary_rank")
+    eligible = regions[regions.q20_n >= 10].nlargest(20, "q20_median")
+    assert top.q20_n.ge(10).sum() == 11
+    assert len(top.index.intersection(eligible.index)) == 8
+    profile = pd.read_table(SUMMARY / "b340_profile.tsv", index_col=0)
+    assert profile.B340.loci == 67
+    assert profile.B340.insertions + profile.B340.deletions == 68

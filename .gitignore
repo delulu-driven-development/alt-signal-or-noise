@@ -28,3 +28,5 @@ results/validation/*.log
 !/results/alignment/hp_population_variants.tsv
 *.bai
 *.mmi
+
+.ipynb_checkpoints/

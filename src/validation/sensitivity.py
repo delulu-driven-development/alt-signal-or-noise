@@ -22,30 +22,26 @@ summary = root / "results/main_summary"
 
 def ranking():
     regions = pd.read_table(out / "regions.tsv")
-    regions["q_rank"] = regions.q20_median.rank(ascending=False, method="min")
+    regions["q_rank"] = regions.q20_median.where(regions.q20_n >= 10).rank(ascending=False, method="min")
     top = regions.nsmallest(20, "rank")
+    retained = top.q_rank.le(20).sum()
+    measurable = top.q_rank.count()
     fig, ax = plt.subplots(figsize=(11, 7), layout="constrained")
+    ax.axvspan(0, 20.5, color="#e5eff1")
     for y, r in enumerate(top.itertuples()):
-        ax.plot([r.rank, r.q_rank], [y, y], color="#b4c4ce")
-        ax.scatter(r.rank, y, color=teal)
+        ax.scatter(r.rank, y, color="#18344a", s=20, zorder=3)
         if pd.isna(r.q_rank):
-            ax.text(
-                30, y, f"Insufficient depth (n={r.q20_n})", va="center", color="#666666"
-            )
+            ax.text(26, y, f"Insufficient coverage   ·   {int(r.q20_n)} eligible", va="center", color="#657483")
         else:
-            ax.scatter(r.q_rank, y, color=orange, marker="D")
-    ax.axvline(20, ls=":", color="grey")
-    ax.set_yticks(
-        range(len(top)), [f"{r.gene}  {r.chrom}:{r.start}" for r in top.itertuples()]
-    )
+            color = teal if r.q_rank <= 20 else orange
+            ax.plot([r.rank,r.q_rank], [y,y], color=color, lw=1.5)
+            ax.scatter(r.q_rank,y,color=color,marker="D",s=38,zorder=4)
+            ax.text(max(23,r.q_rank+3), y, f"#{int(r.q_rank)}", va="center", color=color)
+    ax.set_yticks(range(len(top)), [f"{r.gene} {r.base}{r.length}  ·  {r.chrom}:{r.start+1}" for r in top.itertuples()])
     ax.invert_yaxis()
-    ax.set_xlabel(
-        "Rank by median nonreference fraction    •    teal circles = original, orange diamonds = Q20"
-    )
-    ax.set_title(
-        f"{(top.q_rank <= 20).sum()} of 20 remain in the top 20 after Q20 filtering",
-        loc="left",
-    )
+    ax.set_xlim(0,max(110,top.q_rank.max()+16))
+    ax.set_xlabel("Rank   ·   circle = original   /   diamond = Q20   /   shaded = top 20")
+    ax.set_title(f"Q20   /   {retained} retained   ·   {measurable-retained} moved lower   ·   {len(top)-measurable} lack coverage",loc="left")
     fig.savefig(figures / "09_q20.png", dpi=160)
     plt.close(fig)
 
